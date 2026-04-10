@@ -5,7 +5,7 @@ import {
   Search, Image, Video, BookOpen, FileText, Bell, Settings,
   ChevronDown, ChevronRight, ChevronLeft, ChevronRight as ChevronRightIcon,
   UserCircle, Briefcase, Map, Calendar, PieChart,
-  Link, Target, UserCheck
+  Link, Target, UserCheck, ClipboardList
 } from 'lucide-react';
 
 interface NavItem {
@@ -164,6 +164,22 @@ export default function Layout() {
                 <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">3</span>
               </span>
             )}
+          </NavLink>
+
+          {/* Reports */}
+          <NavLink
+            to="/reports"
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-md mb-1 transition-all duration-150 ${
+                isActive
+                  ? 'text-black font-semibold'
+                  : 'text-gray-400 hover:text-white hover:bg-zinc-900'
+              }`
+            }
+            style={({ isActive }) => isActive ? { backgroundColor: '#D4AF37', color: '#000' } : {}}
+          >
+            <ClipboardList size={16} />
+            {!collapsed && <span className="text-sm">Reports</span>}
           </NavLink>
 
           {/* Grouped Navigation */}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area
 } from 'recharts';
+import { Link } from 'react-router-dom';
 import { TrendingUp, TrendingDown, Users, AlertCircle, DollarSign, Target, Bell, X } from 'lucide-react';
 import { clients, alerts, dashboardStats, timeSeriesData30, timeSeriesData60, timeSeriesData90 } from '../data/mockData';
 import ClientCard from '../components/ClientCard';
@@ -258,9 +259,9 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <a href="/alerts" className="mt-3 text-center text-xs font-medium hover:underline" style={{ color: '#D4AF37' }}>
+          <Link to="/alerts" className="mt-3 text-center text-xs font-medium hover:underline" style={{ color: '#D4AF37' }}>
             View All Alerts →
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -268,9 +269,9 @@ export default function Dashboard() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold text-white">Client Accounts</h2>
-          <a href="/clients" className="text-xs font-medium hover:underline" style={{ color: '#D4AF37' }}>
+          <Link to="/clients" className="text-xs font-medium hover:underline" style={{ color: '#D4AF37' }}>
             View All →
-          </a>
+          </Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {clients.map(client => (

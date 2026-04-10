@@ -438,8 +438,10 @@ export default function ClientDetail() {
                   <span
                     className="text-xs font-bold px-2 py-1 rounded-full"
                     style={{
-                      backgroundColor: rec.priority === 'HIGH' ? '#450A0A' : rec.priority === 'MEDIUM' ? '#451A03' : '#0C1A0C',
-                      color: rec.priority === 'HIGH' ? '#EF4444' : rec.priority === 'MEDIUM' ? '#F59E0B' : '#22C55E'
+                      backgroundColor: rec.priority === 'CRITICAL' ? '#450A0A' : rec.priority === 'HIGH' ? '#450A0A' : rec.priority === 'MEDIUM' ? '#451A03' : '#0C1A0C',
+                      color: rec.priority === 'CRITICAL' ? '#FF6B6B' : rec.priority === 'HIGH' ? '#EF4444' : rec.priority === 'MEDIUM' ? '#F59E0B' : '#22C55E',
+                      border: rec.priority === 'CRITICAL' ? '1px solid #EF4444' : 'none',
+                      animation: rec.priority === 'CRITICAL' ? 'pulse-red 2s infinite' : 'none',
                     }}
                   >{rec.priority}</span>
                   <span className="text-xs px-2 py-1 rounded-full" style={{ backgroundColor: '#1A1A1A', color: '#A3A3A3' }}>{rec.category}</span>

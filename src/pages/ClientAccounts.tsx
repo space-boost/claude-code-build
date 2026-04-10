@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Search, Plus, DollarSign, Target, TrendingDown } from 'lucide-react';
 import { clients } from '../data/mockData';
 import ClientCard from '../components/ClientCard';
 
 export default function ClientAccounts() {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Alert' | 'Paused'>('All');
 
@@ -27,6 +29,7 @@ export default function ClientAccounts() {
           <p className="text-sm mt-1" style={{ color: '#737373' }}>{clients.length} accounts managed</p>
         </div>
         <button
+          onClick={() => navigate('/onboarding')}
           className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:opacity-90"
           style={{ backgroundColor: '#D4AF37', color: '#000' }}
         >

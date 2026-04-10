@@ -6,6 +6,8 @@ import Dashboard from './pages/Dashboard';
 import ClientAccounts from './pages/ClientAccounts';
 import ClientDetail from './pages/ClientDetail';
 import AlertsNotifications from './pages/AlertsNotifications';
+import Onboarding from './pages/Onboarding';
+import Reports from './pages/Reports';
 
 // Analytics
 import CampaignPerformance from './pages/analytics/CampaignPerformance';
@@ -41,6 +43,12 @@ export default function App() {
 
         {/* Alerts */}
         <Route path="alerts" element={<AlertsNotifications />} />
+
+        {/* Reports */}
+        <Route path="reports" element={<Reports />} />
+
+        {/* Onboarding */}
+        <Route path="onboarding" element={<Onboarding />} />
 
         {/* Analytics */}
         <Route path="analytics/campaigns" element={<CampaignPerformance />} />

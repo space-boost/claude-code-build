@@ -91,7 +91,7 @@ export interface Alert {
 export interface Recommendation {
   id: string;
   clientId: string;
-  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  priority: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
   category: string;
   title: string;
   description: string;
@@ -292,43 +292,59 @@ const generateAds = (clientId: string, adSetId: string): Ad[] => [
   }
 ];
 
-const generateRecommendations = (clientId: string, name: string): Recommendation[] => [
-  {
-    id: `rec-${clientId}-1`, clientId, priority: 'HIGH',
-    category: 'Creative Optimization',
-    title: 'Refresh fatigued creatives',
-    description: `2 ads in the ${name} account have frequency above 3.5 and declining CTR. Replace these with fresh variations to prevent audience fatigue.`,
-    expectedImpact: 'Est. +15-25% CPL improvement'
-  },
-  {
-    id: `rec-${clientId}-2`, clientId, priority: 'HIGH',
-    category: 'Budget Allocation',
-    title: 'Reallocate budget from underperformers',
-    description: 'Campaign "Storm Protection - Awareness" has spent 50% of budget with zero leads. Pause and reallocate to top-performing lead gen campaigns.',
-    expectedImpact: 'Est. +12 additional leads/month'
-  },
-  {
-    id: `rec-${clientId}-3`, clientId, priority: 'MEDIUM',
-    category: 'Audience Expansion',
-    title: 'Test new lookalike audience',
-    description: 'Create a 3% lookalike audience from your best leads (LTV > $8,000) to expand reach while maintaining quality.',
-    expectedImpact: 'Est. 20-30% reach increase'
-  },
-  {
-    id: `rec-${clientId}-4`, clientId, priority: 'MEDIUM',
-    category: 'Bidding Strategy',
-    title: 'Switch to cost cap bidding',
-    description: 'Your current lowest-cost bidding is showing CPL variance of ±$40. Switch to cost cap at $65 to stabilize lead costs.',
-    expectedImpact: 'Est. CPL stabilization within ±$10'
-  },
-  {
-    id: `rec-${clientId}-5`, clientId, priority: 'LOW',
-    category: 'Creative Testing',
-    title: 'Test video format for top ad set',
-    description: 'Your best-performing image ad could be converted to a 15-second video testimonial. Video typically outperforms images by 30% in this market.',
-    expectedImpact: 'Est. +8-12 additional leads/month'
-  }
-];
+const generateRecommendations = (clientId: string, name: string): Recommendation[] => {
+  const isCritical = clientId === 'client-2'; // Coastal Door is in trouble
+  return [
+    ...(isCritical ? [{
+      id: `rec-${clientId}-0`, clientId, priority: 'CRITICAL' as const,
+      category: 'CPL Spike',
+      title: 'CPL 65% Over Benchmark — Immediate Action Required',
+      description: `${name} CPL has reached $127.80 over the last 7 days, 69% above your $75 target. The "Impact Windows - Hurricane Season" campaign is the primary driver. Pause the 2 lowest-performing ad sets and refresh creative immediately. Do not let this run another 48 hours at current pace.`,
+      expectedImpact: 'Potential CPL reduction of $40-60 within 5 days'
+    }] : []),
+    {
+      id: `rec-${clientId}-1`, clientId, priority: isCritical ? 'HIGH' as const : 'HIGH' as const,
+      category: 'Creative Optimization',
+      title: isCritical ? 'Replace all ads with frequency > 3.0 immediately' : 'Refresh fatigued creatives',
+      description: isCritical
+        ? `3 ads in ${name} have frequency above 3.5. The Lookalike Audience ad set has reached 4.1 frequency with CTR dropping 41% WoW. Create replacement creatives using the financing offer angle — competitors are not running this.`
+        : `2 ads in the ${name} account have frequency above 3.5 and declining CTR. Replace these with fresh variations to prevent audience fatigue.`,
+      expectedImpact: 'Est. +15-25% CPL improvement'
+    },
+    {
+      id: `rec-${clientId}-2`, clientId, priority: isCritical ? 'HIGH' as const : 'HIGH' as const,
+      category: 'Budget Allocation',
+      title: isCritical ? 'Reduce daily budget caps by 30% until CPL stabilizes' : 'Reallocate budget from underperformers',
+      description: isCritical
+        ? `At current spend rate, ${name} will overspend monthly budget by $2,400. Lower daily caps on the "Impact Windows" campaign from $233/day to $163/day. Do not pause entire campaigns — just reduce spend until new creatives prove out.`
+        : 'Campaign "Storm Protection - Awareness" has spent 50% of budget with zero leads. Pause and reallocate to top-performing lead gen campaigns.',
+      expectedImpact: isCritical ? 'Saves $2,400, stabilizes budget pacing' : 'Est. +12 additional leads/month'
+    },
+    {
+      id: `rec-${clientId}-3`, clientId, priority: 'MEDIUM' as const,
+      category: 'Audience Expansion',
+      title: 'Test new lookalike audience',
+      description: 'Create a 3% lookalike audience from your best leads (LTV > $8,000) to expand reach while maintaining quality.',
+      expectedImpact: 'Est. 20-30% reach increase'
+    },
+    {
+      id: `rec-${clientId}-4`, clientId, priority: 'MEDIUM' as const,
+      category: 'Seasonal Opportunity',
+      title: clientId === 'client-4' ? 'Monsoon season prep — launch urgency campaign in 3 weeks' : 'Spring remodeling season — increase budget 20%',
+      description: clientId === 'client-4'
+        ? 'Phoenix monsoon season starts July. Homeowners actively search for storm protection windows in June-July. Launch a "Monsoon-Ready Windows" campaign 3 weeks before season to capture early demand at lower CPL before competitors ramp up.'
+        : 'Spring remodeling season (April-June) drives a 40% increase in window replacement searches. Recommend increasing monthly budget from current level by 20% and launching a spring-specific creative with seasonal urgency.',
+      expectedImpact: 'Est. +20-35% lead volume increase during peak'
+    },
+    {
+      id: `rec-${clientId}-5`, clientId, priority: 'LOW' as const,
+      category: 'Creative Testing',
+      title: 'Test video format for top ad set',
+      description: 'Your best-performing image ad could be converted to a 15-second video testimonial. Video typically outperforms images by 30% in this market.',
+      expectedImpact: 'Est. +8-12 additional leads/month'
+    }
+  ];
+};
 
 const generateMarketResearch = (clientId: string, clientName: string): MarketResearch => ({
   clientId,
