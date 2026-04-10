@@ -64,6 +64,7 @@ export interface Ad {
   format: 'Single Image' | 'Video' | 'Carousel' | 'Story';
   status: CampaignStatus;
   performanceScore: number;
+  scoreHistory: number[]; // last 14 days, oldest → newest
   ctr: number;
   cpl: number;
   frequency: number;
@@ -256,38 +257,44 @@ const generateAdSets = (clientId: string, campaignId: string, prefix: string): A
 const generateAds = (clientId: string, adSetId: string): Ad[] => [
   {
     id: `ad-${clientId}-1`, clientId, adSetId, name: 'Energy Savings Hero Image',
-    format: 'Single Image', status: 'Active', performanceScore: 9, ctr: 3.2, cpl: 38,
-    frequency: 1.8, impressions: 45000, clicks: 1440, leads: 28, spend: 1064,
+    format: 'Single Image', status: 'Active', performanceScore: 9,
+    scoreHistory: [6, 7, 7, 8, 8, 8, 9, 9, 8, 9, 9, 9, 9, 9],
+    ctr: 3.2, cpl: 38, frequency: 1.8, impressions: 45000, clicks: 1440, leads: 28, spend: 1064,
     headline: 'Cut Energy Bills by 30%', primaryText: 'Upgrade to energy-efficient windows today. Free in-home estimate. Limited spots available this month.'
   },
   {
     id: `ad-${clientId}-2`, clientId, adSetId, name: 'Before/After Carousel',
-    format: 'Carousel', status: 'Active', performanceScore: 8, ctr: 2.8, cpl: 44,
-    frequency: 2.1, impressions: 38000, clicks: 1064, leads: 21, spend: 924,
+    format: 'Carousel', status: 'Active', performanceScore: 8,
+    scoreHistory: [5, 6, 7, 7, 7, 8, 8, 8, 7, 8, 8, 8, 8, 8],
+    ctr: 2.8, cpl: 44, frequency: 2.1, impressions: 38000, clicks: 1064, leads: 21, spend: 924,
     headline: 'Transform Your Home in Days', primaryText: 'See the stunning results our customers achieved. New windows, new look, new energy savings.'
   },
   {
     id: `ad-${clientId}-3`, clientId, adSetId, name: 'Testimonial Video 30s',
-    format: 'Video', status: 'Active', performanceScore: 7, ctr: 2.2, cpl: 52,
-    frequency: 2.6, impressions: 29000, clicks: 638, leads: 14, spend: 728,
+    format: 'Video', status: 'Active', performanceScore: 7,
+    scoreHistory: [7, 8, 8, 8, 7, 7, 7, 7, 6, 7, 7, 7, 7, 7],
+    ctr: 2.2, cpl: 52, frequency: 2.6, impressions: 29000, clicks: 638, leads: 14, spend: 728,
     headline: 'Real Customers, Real Results', primaryText: 'Hear from Dallas homeowners who saved thousands with ProWindow Co.'
   },
   {
     id: `ad-${clientId}-4`, clientId, adSetId, name: 'Urgency Offer Static',
-    format: 'Single Image', status: 'Active', performanceScore: 6, ctr: 1.9, cpl: 61,
-    frequency: 3.1, impressions: 22000, clicks: 418, leads: 9, spend: 549,
+    format: 'Single Image', status: 'Active', performanceScore: 6,
+    scoreHistory: [8, 8, 7, 7, 7, 6, 6, 6, 6, 5, 6, 6, 6, 6],
+    ctr: 1.9, cpl: 61, frequency: 3.1, impressions: 22000, clicks: 418, leads: 9, spend: 549,
     headline: 'Limited Time: 0% Financing', primaryText: 'Act now - this offer ends soon. Get new windows with no money down and 0% financing for 18 months.'
   },
   {
     id: `ad-${clientId}-5`, clientId, adSetId, name: 'Story Format - Quick Tip',
-    format: 'Story', status: 'Paused', performanceScore: 3, ctr: 0.8, cpl: 142,
-    frequency: 4.2, impressions: 18000, clicks: 144, leads: 2, spend: 284,
+    format: 'Story', status: 'Paused', performanceScore: 3,
+    scoreHistory: [6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 3, 3, 3],
+    ctr: 0.8, cpl: 142, frequency: 4.2, impressions: 18000, clicks: 144, leads: 2, spend: 284,
     headline: '5 Signs You Need New Windows', primaryText: 'Swipe up to learn when its time to replace your windows and save on energy bills.'
   },
   {
     id: `ad-${clientId}-6`, clientId, adSetId, name: 'Competitor Comparison Ad',
-    format: 'Single Image', status: 'Active', performanceScore: 5, ctr: 1.5, cpl: 75,
-    frequency: 2.9, impressions: 16000, clicks: 240, leads: 5, spend: 375,
+    format: 'Single Image', status: 'Active', performanceScore: 5,
+    scoreHistory: [4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ctr: 1.5, cpl: 75, frequency: 2.9, impressions: 16000, clicks: 240, leads: 5, spend: 375,
     headline: 'Compare & Save on Windows', primaryText: 'Why pay more? Get the same quality at 20% less. See how we compare to the big brands.'
   }
 ];

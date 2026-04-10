@@ -177,7 +177,14 @@ export default function TemplateLibrary() {
           );
         })}
         {filtered.length === 0 && (
-          <div className="col-span-4 text-center py-12" style={{ color: '#737373' }}>No templates match your filters</div>
+          <div className="col-span-4 flex flex-col items-center justify-center py-16 rounded-xl"
+            style={{ backgroundColor: '#111111', border: '1px solid #2A2A2A' }}>
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ backgroundColor: '#1A1A1A' }}>
+              <span style={{ fontSize: 24, opacity: 0.15 }}>▪</span>
+            </div>
+            <p className="text-base font-semibold text-white mb-1">No templates found</p>
+            <p className="text-sm" style={{ color: '#737373' }}>Try a different category, format, or search term</p>
+          </div>
         )}
       </div>
     </div>

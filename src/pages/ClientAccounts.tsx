@@ -109,8 +109,20 @@ export default function ClientAccounts() {
           <ClientCard key={client.id} client={client} />
         ))}
         {filtered.length === 0 && (
-          <div className="col-span-3 text-center py-12" style={{ color: '#737373' }}>
-            No clients match your search
+          <div className="col-span-3 flex flex-col items-center justify-center py-16 rounded-xl"
+            style={{ backgroundColor: '#111111', border: '1px solid #2A2A2A' }}>
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ backgroundColor: '#1A1A1A' }}>
+              <Search size={24} style={{ color: '#2A2A2A' }} />
+            </div>
+            <p className="text-base font-semibold text-white mb-1">No clients found</p>
+            <p className="text-sm mb-4" style={{ color: '#737373' }}>No accounts match "{searchQuery || statusFilter}"</p>
+            <button
+              onClick={() => { setSearchQuery(''); setStatusFilter('All'); }}
+              className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+              style={{ border: '1px solid #D4AF37', color: '#D4AF37', backgroundColor: 'transparent' }}
+            >
+              Clear filters
+            </button>
           </div>
         )}
       </div>

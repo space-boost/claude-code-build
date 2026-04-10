@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Check, Sparkles, ChevronRight, ChevronLeft, Download, Upload, Loader2 } from 'lucide-react';
 import { clients } from '../../data/mockData';
 
@@ -27,8 +28,11 @@ const adVariations = [
 ];
 
 export default function StaticImageCreator() {
-  const [step, setStep] = useState(0);
-  const [selectedClient, setSelectedClient] = useState('');
+  const [searchParams] = useSearchParams();
+  const clientFromUrl = searchParams.get('client') ?? '';
+  const validClientFromUrl = clients.find(c => c.id === clientFromUrl) ? clientFromUrl : '';
+  const [step, setStep] = useState(validClientFromUrl ? 1 : 0);
+  const [selectedClient, setSelectedClient] = useState(validClientFromUrl);
   const [objective, setObjective] = useState('');
   const [format, setFormat] = useState('');
   const [headline, setHeadline] = useState('');

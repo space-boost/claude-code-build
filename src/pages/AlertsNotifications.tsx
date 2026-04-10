@@ -95,8 +95,15 @@ export default function AlertsNotifications() {
       {/* Alert List */}
       <div className="space-y-3 mb-8">
         {filtered.length === 0 && (
-          <div className="text-center py-12 rounded-xl" style={{ backgroundColor: '#111111', border: '1px solid #2A2A2A', color: '#737373' }}>
-            No active {filter !== 'All' ? filter.toLowerCase() : ''} alerts
+          <div className="flex flex-col items-center justify-center py-14 rounded-xl"
+            style={{ backgroundColor: '#111111', border: '1px solid #2A2A2A' }}>
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: '#1A1A1A' }}>
+              <span style={{ fontSize: 22 }}>✓</span>
+            </div>
+            <p className="text-base font-semibold text-white mb-1">All clear</p>
+            <p className="text-sm" style={{ color: '#737373' }}>
+              {filter === 'All' ? 'No active alerts right now.' : `No ${filter} alerts.`}
+            </p>
           </div>
         )}
         {filtered.map(alert => {

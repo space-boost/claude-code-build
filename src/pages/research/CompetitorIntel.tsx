@@ -1,84 +1,20 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, Legend, Tooltip, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid
 } from 'recharts';
 import { RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import { clients } from '../../data/mockData';
-
-// Custom 2x2 Messaging Matrix SVG
-function MessagingMatrix({ data }: { data: { company: string; x: number; y: number; color: string }[] }) {
-  const W = 400, H = 340;
-  const cx = W / 2, cy = H / 2;
-  const scale = 140;
-  const toSvgX = (x: number) => cx + x * scale;
-  const toSvgY = (y: number) => cy - y * scale;
-
-  return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ maxHeight: 340 }}>
-      {/* Background */}
-      <rect width={W} height={H} fill="#111111" />
-      {/* Quadrant backgrounds */}
-      <rect x={cx} y={0} width={cx} height={cy} fill="#1A1507" opacity="0.5" />
-      <rect x={0} y={0} width={cx} height={cy} fill="#0A0A0A" />
-      <rect x={cx} y={cy} width={cx} height={cy} fill="#0A0A0A" />
-      <rect x={0} y={cy} width={cx} height={cy} fill="#0A0A0A" />
-      {/* Axes */}
-      <line x1={0} y1={cy} x2={W} y2={cy} stroke="#2A2A2A" strokeWidth={1} />
-      <line x1={cx} y1={0} x2={cx} y2={H} stroke="#2A2A2A" strokeWidth={1} />
-      {/* Axis Labels */}
-      <text x={10} y={cy - 6} fill="#737373" fontSize={10}>Price-Focused</text>
-      <text x={W - 80} y={cy - 6} fill="#737373" fontSize={10}>Value-Focused</text>
-      <text x={cx + 4} y={14} fill="#737373" fontSize={10}>Trust-Driven</text>
-      <text x={cx + 4} y={H - 6} fill="#737373" fontSize={10}>Urgency-Driven</text>
-      {/* Opportunity Zone */}
-      <text x={W - 125} y={cy - 20} fill="#D4AF37" fontSize={10} fontStyle="italic">Opportunity Zone</text>
-      <rect x={cx + 4} y={cy - scale / 2} width={scale - 8} height={scale / 2 - 4} fill="#D4AF37" opacity="0.05" rx={4} />
-      {/* Data Points */}
-      {data.map((d, i) => (
-        <g key={i}>
-          <circle cx={toSvgX(d.x)} cy={toSvgY(d.y)} r={10} fill={d.color} opacity={0.9} />
-          <text x={toSvgX(d.x) + 13} y={toSvgY(d.y) + 4} fill={d.color} fontSize={10} fontWeight="600">
-            {d.company.length > 14 ? d.company.substring(0, 13) + '…' : d.company}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-// Horizontal bar chart for sentiment
-function SentimentBars({ data }: { data: { company: string; rating: number; reviewCount: number; color: string; keywords: string[] }[] }) {
-  return (
-    <div className="space-y-4">
-      {data.map((d, i) => (
-        <div key={i}>
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-sm font-medium text-white">{d.company}</span>
-            <div className="flex items-center gap-2">
-              <span className="text-xs" style={{ color: '#737373' }}>{d.reviewCount} reviews</span>
-              <span className="text-sm font-bold" style={{ color: d.color }}>★ {d.rating}</span>
-            </div>
-          </div>
-          <div className="relative h-3 rounded-full overflow-hidden" style={{ backgroundColor: '#2A2A2A' }}>
-            <div
-              className="h-3 rounded-full transition-all"
-              style={{ width: `${(d.rating / 5) * 100}%`, backgroundColor: d.color }}
-            />
-          </div>
-          <div className="flex flex-wrap gap-1 mt-2">
-            {d.keywords.map(kw => (
-              <span key={kw} className="text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: '#1A1A1A', color: '#A3A3A3' }}>{kw}</span>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+import { MessagingMatrix, SentimentBars } from '../../components/research/CompetitorCharts';
 
 export default function CompetitorIntel() {
-  const [selectedClient, setSelectedClient] = useState(clients[0].id);
+  const [searchParams] = useSearchParams();
+  const clientFromUrl = searchParams.get('client');
+  const defaultClient = clientFromUrl && clients.find(c => c.id === clientFromUrl)
+    ? clientFromUrl
+    : clients[0].id;
+  const [selectedClient, setSelectedClient] = useState(defaultClient);
   const [briefOpen, setBriefOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 

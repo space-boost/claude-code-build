@@ -101,7 +101,7 @@ export default function ClientCard({ client }: ClientCardProps) {
           Analytics
         </button>
         <button
-          onClick={e => { e.stopPropagation(); navigate('/studio/images'); }}
+          onClick={e => { e.stopPropagation(); navigate(`/studio/images?client=${client.id}`); }}
           className="flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-xs font-medium transition-all hover:bg-zinc-800"
           style={{ border: '1px solid #D4AF37', color: '#D4AF37', backgroundColor: 'transparent' }}
         >
@@ -109,7 +109,7 @@ export default function ClientCard({ client }: ClientCardProps) {
           Create Ad
         </button>
         <button
-          onClick={e => { e.stopPropagation(); navigate('/research/competitors'); }}
+          onClick={e => { e.stopPropagation(); navigate(`/research/competitors?client=${client.id}`); }}
           className="flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-xs font-medium transition-all hover:bg-zinc-800"
           style={{ border: '1px solid #2A2A2A', color: '#A3A3A3', backgroundColor: 'transparent' }}
         >
