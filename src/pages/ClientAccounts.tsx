@@ -23,78 +23,63 @@ export default function ClientAccounts() {
   return (
     <div className="p-6 min-h-full animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-7">
         <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] mb-1.5" style={{ color: '#D4AF37' }}>Management</p>
           <h1 className="text-2xl font-bold text-white">Client Accounts</h1>
-          <p className="text-sm mt-1" style={{ color: '#737373' }}>{clients.length} accounts managed</p>
+          <p className="text-sm mt-1" style={{ color: '#555' }}>{clients.length} accounts managed</p>
         </div>
         <button
           onClick={() => navigate('/onboarding')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all hover:opacity-90"
-          style={{ backgroundColor: '#D4AF37', color: '#000' }}
+          className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"
         >
-          <Plus size={16} />
+          <Plus size={15} />
           Add Client
         </button>
       </div>
 
       {/* Stats Summary Bar */}
-      <div
-        className="grid grid-cols-3 gap-4 p-4 rounded-xl mb-6"
-        style={{ backgroundColor: '#111111', border: '1px solid #2A2A2A' }}
-      >
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg p-2" style={{ backgroundColor: '#1A1507' }}>
-            <DollarSign size={18} style={{ color: '#D4AF37' }} />
+      <div className="grid grid-cols-3 gap-4 p-5 rounded-2xl mb-6"
+        style={{ background: 'linear-gradient(145deg, #111111 0%, #0D0D0D 100%)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        {[
+          { icon: <DollarSign size={18} style={{ color: '#D4AF37' }} />, iconBg: 'rgba(212,175,55,0.1)', border: 'rgba(212,175,55,0.15)', label: 'Total Monthly Spend', value: `$${(totalSpend / 1000).toFixed(1)}k`, color: '#fff' },
+          { icon: <Target size={18} style={{ color: '#22C55E' }} />, iconBg: 'rgba(34,197,94,0.1)', border: 'rgba(34,197,94,0.15)', label: 'Total Leads MTD', value: totalLeads.toLocaleString(), color: '#fff' },
+          { icon: <TrendingDown size={18} style={{ color: '#22C55E' }} />, iconBg: 'rgba(34,197,94,0.1)', border: 'rgba(34,197,94,0.15)', label: 'Average CPL', value: `$${avgCPL}`, color: '#22C55E' },
+        ].map(stat => (
+          <div key={stat.label} className="flex items-center gap-4">
+            <div className="rounded-xl p-2.5 flex-shrink-0" style={{ background: stat.iconBg, border: `1px solid ${stat.border}` }}>
+              {stat.icon}
+            </div>
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.1em] mb-1" style={{ color: '#555' }}>{stat.label}</div>
+              <div className="text-xl font-bold" style={{ color: stat.color }}>{stat.value}</div>
+            </div>
           </div>
-          <div>
-            <div className="text-xs uppercase tracking-wider" style={{ color: '#737373' }}>Total Monthly Spend</div>
-            <div className="text-xl font-bold text-white">${(totalSpend / 1000).toFixed(1)}k</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg p-2" style={{ backgroundColor: '#052E16' }}>
-            <Target size={18} style={{ color: '#22C55E' }} />
-          </div>
-          <div>
-            <div className="text-xs uppercase tracking-wider" style={{ color: '#737373' }}>Total Leads MTD</div>
-            <div className="text-xl font-bold text-white">{totalLeads.toLocaleString()}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg p-2" style={{ backgroundColor: '#052E16' }}>
-            <TrendingDown size={18} style={{ color: '#22C55E' }} />
-          </div>
-          <div>
-            <div className="text-xs uppercase tracking-wider" style={{ color: '#737373' }}>Average CPL</div>
-            <div className="text-xl font-bold" style={{ color: '#22C55E' }}>${avgCPL}</div>
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Search + Filter */}
       <div className="flex gap-3 mb-6">
         <div className="relative flex-1 max-w-sm">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#737373' }} />
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: '#555' }} />
           <input
             type="text"
             placeholder="Search clients..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-lg text-sm"
-            style={{ backgroundColor: '#111111', border: '1px solid #2A2A2A', color: '#fff' }}
+            className="w-full pl-9 pr-4 py-2.5 text-sm"
+            style={{ backgroundColor: '#0D0D0D', border: '1px solid rgba(255,255,255,0.07)', color: '#fff' }}
           />
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1.5 p-1 rounded-xl" style={{ backgroundColor: '#0D0D0D', border: '1px solid rgba(255,255,255,0.06)' }}>
           {(['All', 'Active', 'Alert', 'Paused'] as const).map(s => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all"
               style={{
-                backgroundColor: statusFilter === s ? '#D4AF37' : '#111111',
-                color: statusFilter === s ? '#000' : '#A3A3A3',
-                border: `1px solid ${statusFilter === s ? '#D4AF37' : '#2A2A2A'}`
+                backgroundColor: statusFilter === s ? '#D4AF37' : 'transparent',
+                color: statusFilter === s ? '#000' : '#666',
               }}
             >
               {s}
@@ -109,17 +94,17 @@ export default function ClientAccounts() {
           <ClientCard key={client.id} client={client} />
         ))}
         {filtered.length === 0 && (
-          <div className="col-span-3 flex flex-col items-center justify-center py-16 rounded-xl"
-            style={{ backgroundColor: '#111111', border: '1px solid #2A2A2A' }}>
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ backgroundColor: '#1A1A1A' }}>
-              <Search size={24} style={{ color: '#2A2A2A' }} />
+          <div className="col-span-3 flex flex-col items-center justify-center py-20 rounded-2xl"
+            style={{ background: 'linear-gradient(145deg, #0D0D0D, #080808)', border: '1px solid rgba(255,255,255,0.05)' }}>
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 empty-state-icon"
+              style={{ backgroundColor: '#111', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <Search size={24} style={{ color: '#333' }} />
             </div>
             <p className="text-base font-semibold text-white mb-1">No clients found</p>
-            <p className="text-sm mb-4" style={{ color: '#737373' }}>No accounts match "{searchQuery || statusFilter}"</p>
+            <p className="text-sm mb-5" style={{ color: '#555' }}>No accounts match "{searchQuery || statusFilter}"</p>
             <button
               onClick={() => { setSearchQuery(''); setStatusFilter('All'); }}
-              className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
-              style={{ border: '1px solid #D4AF37', color: '#D4AF37', backgroundColor: 'transparent' }}
+              className="btn-gold-outline px-5 py-2 text-sm"
             >
               Clear filters
             </button>
