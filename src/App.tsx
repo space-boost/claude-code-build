@@ -1,78 +1,36 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import Layout from './components/Layout';
-
-// Pages
-import Dashboard from './pages/Dashboard';
-import ClientAccounts from './pages/ClientAccounts';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import Shell from './components/Shell';
+import Overview from './pages/Overview';
+import CallCenter from './pages/CallCenter';
+import Appointments from './pages/Appointments';
+import LeadQuality from './pages/LeadQuality';
+import Pipeline from './pages/Pipeline';
+import Campaigns from './pages/Campaigns';
+import AdSets from './pages/AdSets';
+import Creatives from './pages/Creatives';
+import Attribution from './pages/Attribution';
+import CallAI from './pages/CallAI';
+import Clients from './pages/Clients';
 import ClientDetail from './pages/ClientDetail';
-import AlertsNotifications from './pages/AlertsNotifications';
-import Onboarding from './pages/Onboarding';
-import Reports from './pages/Reports';
-
-// Analytics
-import CampaignPerformance from './pages/analytics/CampaignPerformance';
-import AdSetAnalysis from './pages/analytics/AdSetAnalysis';
-import CreativeAnalysis from './pages/analytics/CreativeAnalysis';
-import LeadTracking from './pages/analytics/LeadTracking';
-
-// Research
-import CompetitorIntel from './pages/research/CompetitorIntel';
-import ServiceAreaAnalysis from './pages/research/ServiceAreaAnalysis';
-import SeasonalTrends from './pages/research/SeasonalTrends';
-
-// Studio
-import StaticImageCreator from './pages/studio/StaticImageCreator';
-import VideoAdCreator from './pages/studio/VideoAdCreator';
-import AssetLibrary from './pages/studio/AssetLibrary';
-import TemplateLibrary from './pages/studio/TemplateLibrary';
-
-// Settings
-import Integrations from './pages/settings/Integrations';
-import Benchmarks from './pages/settings/Benchmarks';
-import UserManagement from './pages/settings/UserManagement';
+import Integrations from './pages/Integrations';
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Layout />}>
-        <Route index element={<Dashboard />} />
-
-        {/* Clients */}
-        <Route path="clients" element={<ClientAccounts />} />
+      <Route element={<Shell />}>
+        <Route index element={<Overview />} />
+        <Route path="call-center" element={<CallCenter />} />
+        <Route path="appointments" element={<Appointments />} />
+        <Route path="lead-quality" element={<LeadQuality />} />
+        <Route path="pipeline" element={<Pipeline />} />
+        <Route path="campaigns" element={<Campaigns />} />
+        <Route path="ad-sets" element={<AdSets />} />
+        <Route path="creatives" element={<Creatives />} />
+        <Route path="attribution" element={<Attribution />} />
+        <Route path="call-ai" element={<CallAI />} />
+        <Route path="clients" element={<Clients />} />
         <Route path="clients/:id" element={<ClientDetail />} />
-
-        {/* Alerts */}
-        <Route path="alerts" element={<AlertsNotifications />} />
-
-        {/* Reports */}
-        <Route path="reports" element={<Reports />} />
-
-        {/* Onboarding */}
-        <Route path="onboarding" element={<Onboarding />} />
-
-        {/* Analytics */}
-        <Route path="analytics/campaigns" element={<CampaignPerformance />} />
-        <Route path="analytics/adsets" element={<AdSetAnalysis />} />
-        <Route path="analytics/creatives" element={<CreativeAnalysis />} />
-        <Route path="analytics/leads" element={<LeadTracking />} />
-
-        {/* Research */}
-        <Route path="research/competitors" element={<CompetitorIntel />} />
-        <Route path="research/service-areas" element={<ServiceAreaAnalysis />} />
-        <Route path="research/seasonal" element={<SeasonalTrends />} />
-
-        {/* Studio */}
-        <Route path="studio/images" element={<StaticImageCreator />} />
-        <Route path="studio/video" element={<VideoAdCreator />} />
-        <Route path="studio/library" element={<AssetLibrary />} />
-        <Route path="studio/templates" element={<TemplateLibrary />} />
-
-        {/* Settings */}
-        <Route path="settings/integrations" element={<Integrations />} />
-        <Route path="settings/benchmarks" element={<Benchmarks />} />
-        <Route path="settings/users" element={<UserManagement />} />
-
-        {/* Fallback */}
+        <Route path="integrations" element={<Integrations />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

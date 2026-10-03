@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# Signal — Space Boost dashboard (MVP)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A reporting dashboard for Space Boost's window & door clients, built from the
+"Signal" blueprint. It reads two main sources — **GoHighLevel** (contacts, calls,
+appointments, pipeline) and **Meta Ads** (spend, campaigns, ad sets, ads).
 
-Currently, two official plugins are available:
+> **This MVP runs on sample data.** Nothing is connected yet. All numbers come from
+> a seeded generator in `src/data/mock.ts`, so the screens look the same every load.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Screens
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Section | What it answers |
+|---|---|
+| Overview | Spend → leads → booked → showed → won, plus what needs fixing today |
+| Call Center | Speed to lead, dials, contact rate, follow-up leak, decay curve, answer-rate heatmap, setter leaderboard |
+| Appointments | Booking, show, no-show, cancellation, confirmation effect, upcoming estimates |
+| Lead Quality | Unqualified rate, reason codes, duplicates, bad numbers, per-client qualifiers |
+| Pipeline & Revenue | Leakage map, close rate three ways, CAC, ROAS, revenue by client |
+| Campaigns / Ad Sets | Meta structure judged on booked estimates and jobs, not just leads |
+| Ads & Creatives | Hook rate, hold rate, winner board, placement breakdown |
+| Attribution | CAPI event ladder, the qualifier filter, `events_out` audit log |
+| Call AI | Scorecard pillars, objections, pain points, scored calls |
+| Clients | All 19 sub-accounts with health status, and a detail page per client |
+| Integrations | GoHighLevel + Meta connection cards (placeholders) |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Global filters in the top bar: client, currency (CAD/USD — revenue is never
+blended), and date range (7/30/90 days). Light and dark themes.
+
+## Where real data plugs in
+
+- `src/data/mock.ts` — replace with warehouse queries (same shapes as the blueprint's tables).
+- `src/data/selectors.ts` — metric definitions (show rate excludes cancellations,
+  speed to lead is a median, etc.). These stay as they are.
