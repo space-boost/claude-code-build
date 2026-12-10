@@ -1,6 +1,6 @@
 import { useFilters } from '../lib/filters';
 import { answerHeatmap, callCenter, decayCurve, HOURS, leaderboard, WEEKDAYS } from '../data/selectors';
-import { Avatar, Badge, Card, Grid, Kpi, Page, Table, Td } from '../components/ui';
+import { Avatar, Badge, Card, Grid, Kpi, Page, Table, Td, SampleBanner } from '../components/ui';
 import { Heatmap, RateBars } from '../components/charts';
 import { minutes, num, pct } from '../lib/format';
 
@@ -13,6 +13,7 @@ export default function CallCenter() {
 
   return (
     <Page title="Call Center" subtitle="How fast and how well Space Boost setters work every lead. Medians, never means — one 3-day outlier would wreck an average.">
+      <SampleBanner />
       <Grid cols={4}>
         <Kpi label="Speed to lead · first touch" value={minutes(cc.speedMedian)} sub="median" target={{ text: `${pct(cc.under5)} under 5 min`, met: cc.under5 >= 0.7 }} def="First outbound call OR SMS minus lead created. Goal: ≥ 70% under 5 minutes." />
         <Kpi label="Speed to lead · first dial" value={minutes(cc.firstDialMedian)} sub="median, calls only" target={{ text: `${pct(cc.firstDialUnder15)} under 15 min`, met: cc.firstDialUnder15 >= 0.5 }} def="Calls only — SMS automations make the first-touch number look perfect. Goal: ≥ 50% under 15 minutes." />

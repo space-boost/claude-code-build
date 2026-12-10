@@ -4,8 +4,19 @@ A reporting dashboard for Space Boost's window & door clients, built from the
 "Signal" blueprint. It reads two main sources — **GoHighLevel** (contacts, calls,
 appointments, pipeline) and **Meta Ads** (spend, campaigns, ad sets, ads).
 
-> **This MVP runs on sample data.** Nothing is connected yet. All numbers come from
-> a seeded generator in `src/data/mock.ts`, so the screens look the same every load.
+> **Meta data is real** (synced from the Meta Marketing API into
+> `src/data/meta-snapshot.json`). Screens that need GoHighLevel (call center,
+> appointments, lead quality, pipeline, attribution, call AI) still show sample
+> numbers and say so on the page.
+
+**Client data is never committed** (this repo is public): `scripts/clients.json`,
+`src/data/meta-snapshot.json` and `public/creatives/` are git-ignored. Copy
+`scripts/clients.example.json` to `scripts/clients.json` and run the sync to
+get data locally. Without it the app builds with an empty example roster.
+
+See [`docs/HOSTING_AND_ACCESS.md`](docs/HOSTING_AND_ACCESS.md) for hosting and
+per-role logins. **Don't host a build publicly:** the client data is bundled
+into the page.
 
 ## Run it
 
@@ -13,7 +24,12 @@ appointments, pipeline) and **Meta Ads** (spend, campaigns, ad sets, ads).
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # type-check + production build
+
+# Refresh Meta data (System User token with ads_read)
+META_ACCESS_TOKEN=... npm run sync:meta
 ```
+
+Clients and their ad account ids live in `scripts/clients.json`.
 
 ## Screens
 

@@ -1,37 +1,27 @@
 import { useFilters } from '../lib/filters';
-import { adSetRows } from '../data/selectors';
-import { Grid, Kpi, Page } from '../components/ui';
-import { EntityTable } from '../components/EntityTable';
+import { adRows, adSetRows, windowFor } from '../data/live';
+import { Grid, Kpi, LiveBadge, Page } from '../components/ui';
+import { LiveTable } from '../components/LiveTable';
 import { money, num } from '../lib/format';
 
 export default function AdSets() {
-  const { scope } = useFilters();
-  const rows = adSetRows(scope);
-  const spend = rows.reduce((a, r) => a + r.s.spend, 0);
-  const booked = rows.reduce((a, r) => a + r.s.booked, 0);
-  const freq = rows.reduce((a, r) => a + r.frequency * r.s.spend, 0) / Math.max(spend, 1);
-  const fatigued = rows.filter((r) => r.frequency > 3).length;
+  const { entities, range, clientId } = useFilters();
+  const rows = adSetRows(adRows(entities, windowFor(range), windowFor(range, 1)));
+  const delivered = rows.filter((r) => r.m.spend > 0);
+  const active = rows.filter((r) => r.status === 'ACTIVE');
+  const budget = active.reduce((a, r) => a + (r.budget ?? 0), 0);
+  const cur = entities[0]?.currency ?? 'USD';
+  const noLeads = delivered.filter((r) => r.m.leads === 0 && r.m.spend > 25);
 
   return (
-    <Page title="Ad Sets" subtitle="Audiences and placements. Watch frequency — above 3 the same homeowners are seeing the ad too often.">
+    <Page title="Ad Sets" subtitle="Audiences, ages and locations each ad set targets, and what each one costs per lead." actions={<LiveBadge text="Live Meta data" />}>
       <Grid cols={4}>
-        <Kpi label="Ad sets" value={num(rows.length)} />
-        <Kpi label="Avg. frequency" value={num(freq, 2)} target={{ text: 'Keep under 3.0', met: freq < 3 }} />
-        <Kpi label="Fatigue risk" value={num(fatigued)} sub="ad sets above 3.0 frequency" />
-        <Kpi label="Cost per booked estimate" value={money(spend / Math.max(booked, 1), scope.currency)} />
+        <Kpi label="Ad sets delivering" value={num(delivered.length)} sub={`${active.length} active now`} />
+        <Kpi label="Daily budget (active)" value={money(budget, cur)} sub="ad-set-level budgets" />
+        <Kpi label="Zero-lead ad sets" value={num(noLeads.length)} sub={noLeads.length ? `${money(noLeads.reduce((a, r) => a + r.m.spend, 0), cur)} spent` : 'none'} />
+        <Kpi label="Avg. ads per ad set" value={num(delivered.reduce((a, r) => a + r.ads, 0) / Math.max(delivered.length, 1), 1)} sub="3–6 is the sweet spot" />
       </Grid>
-      <EntityTable
-        title="All ad sets"
-        extraLabel="Frequency"
-        rows={rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          sub: `${r.client.name} · ${r.campaign.name}`,
-          client: r.client,
-          s: r.s,
-          extra: <span className={r.frequency > 3 ? 'font-medium text-bad' : ''}>{r.frequency.toFixed(2)}</span>,
-        }))}
-      />
+      <LiveTable title="Ad sets" hint="Targeting summary under each name" rows={rows} showClient={clientId === 'all'} />
     </Page>
   );
 }

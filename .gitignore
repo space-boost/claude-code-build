@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Client data: never commit (this repo is public)
+scripts/clients.json
+src/data/meta-snapshot.json
+public/creatives/
+docs/SIGNAL_REPORT.md

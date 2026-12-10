@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useFilters } from '../lib/filters';
 import { clientMetrics, metrics, prevMetrics, scopeClients, trend } from '../data/selectors';
-import { BarList, Card, Grid, Kpi, Page } from '../components/ui';
+import { BarList, Card, Grid, Kpi, Page, SampleBanner } from '../components/ui';
 import { Funnel, TrendChart } from '../components/charts';
 import { money, num, pct, ratio } from '../lib/format';
 
@@ -18,6 +18,7 @@ export default function Pipeline() {
 
   return (
     <Page title="Pipeline & Revenue" subtitle={`From lead to signed job. Revenue comes from HighLevel opportunity values, shown in ${cur} only — currencies are never blended.`}>
+      <SampleBanner />
       <Grid cols={4}>
         <Kpi label="Revenue (won)" value={money(m.revenue, cur, { compact: true })} delta={change(m.revenue, p.revenue)} />
         <Kpi label="ROAS" value={ratio(m.roas)} delta={change(m.roas, p.roas)} def="Revenue ÷ ad spend" />

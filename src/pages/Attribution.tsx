@@ -1,7 +1,7 @@
 import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { useFilters } from '../lib/filters';
 import { eventLadder, eventLog } from '../data/selectors';
-import { Badge, Card, Grid, Kpi, Page, Table, Td } from '../components/ui';
+import { Badge, Card, Grid, Kpi, Page, Table, Td, SampleBanner } from '../components/ui';
 import { ago, num } from '../lib/format';
 
 export default function Attribution() {
@@ -14,6 +14,7 @@ export default function Attribution() {
 
   return (
     <Page title="Attribution" subtitle="Deep-funnel events sent back to Meta's Conversions API, so the algorithm optimises for signed jobs instead of form fills.">
+      <SampleBanner />
       <Grid cols={4}>
         <Kpi label="Events sent to Meta" value={num(sent)} sub={`last ${scope.days} days`} />
         <Kpi label="Event match quality" value={`${emq.toFixed(1)} / 10`} target={{ text: 'Target ≥ 7.0', met: emq >= 7 }} def="Meta's score for how well our hashed email/phone/zip match a person" />

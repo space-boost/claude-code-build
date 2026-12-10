@@ -2,44 +2,48 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutGrid, PhoneCall, CalendarCheck, Filter, Wallet, Megaphone, Layers, Clapperboard,
-  Radar, AudioLines, Building2, Plug, Menu, X, Moon, Sun, ChevronDown,
+  Radar, AudioLines, Building2, Plug, Menu, X, Moon, Sun, ChevronDown, Users, History, Rocket, Lock,
 } from 'lucide-react';
-import { CLIENTS } from '../data/mock';
+import { AGENCY, CLIENTS, DATA_THROUGH, SYNCED_AT } from '../data/live';
 import { useFilters, type Range } from '../lib/filters';
 import { useTheme } from '../lib/theme';
 import { cx } from '../lib/format';
 import { Segmented } from './ui';
 
-const NAV: { group?: string; items: { to: string; label: string; icon: ReactNode }[] }[] = [
+type NavItem = { to: string; label: string; icon: ReactNode; sample?: boolean; owner?: boolean };
+const NAV: { group?: string; items: NavItem[] }[] = [
   { items: [{ to: '/', label: 'Overview', icon: <LayoutGrid size={17} /> }] },
-  {
-    group: 'Sales ops',
-    items: [
-      { to: '/call-center', label: 'Call Center', icon: <PhoneCall size={17} /> },
-      { to: '/appointments', label: 'Appointments', icon: <CalendarCheck size={17} /> },
-      { to: '/lead-quality', label: 'Lead Quality', icon: <Filter size={17} /> },
-      { to: '/pipeline', label: 'Pipeline & Revenue', icon: <Wallet size={17} /> },
-    ],
-  },
   {
     group: 'Meta ads',
     items: [
       { to: '/campaigns', label: 'Campaigns', icon: <Megaphone size={17} /> },
       { to: '/ad-sets', label: 'Ad Sets', icon: <Layers size={17} /> },
       { to: '/creatives', label: 'Ads & Creatives', icon: <Clapperboard size={17} /> },
+      { to: '/audience', label: 'Audience & Placements', icon: <Users size={17} /> },
+      { to: '/history', label: 'History & Trends', icon: <History size={17} /> },
+    ],
+  },
+  {
+    group: 'Sales ops',
+    items: [
+      { to: '/call-center', label: 'Call Center', icon: <PhoneCall size={17} />, sample: true },
+      { to: '/appointments', label: 'Appointments', icon: <CalendarCheck size={17} />, sample: true },
+      { to: '/lead-quality', label: 'Lead Quality', icon: <Filter size={17} />, sample: true },
+      { to: '/pipeline', label: 'Pipeline & Revenue', icon: <Wallet size={17} />, sample: true },
     ],
   },
   {
     group: 'Intelligence',
     items: [
-      { to: '/attribution', label: 'Attribution', icon: <Radar size={17} /> },
-      { to: '/call-ai', label: 'Call AI', icon: <AudioLines size={17} /> },
+      { to: '/attribution', label: 'Attribution', icon: <Radar size={17} />, sample: true },
+      { to: '/call-ai', label: 'Call AI', icon: <AudioLines size={17} />, sample: true },
     ],
   },
   {
     group: 'Agency',
     items: [
       { to: '/clients', label: 'Clients', icon: <Building2 size={17} /> },
+      { to: '/agency', label: 'Space Boost', icon: <Rocket size={17} />, owner: true },
       { to: '/integrations', label: 'Integrations', icon: <Plug size={17} /> },
     ],
   },
@@ -64,7 +68,7 @@ export function Logo() {
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="flex h-full flex-col">
-      <div className="px-5 pb-6 pt-5"><Logo /></div>
+      <div className="px-5 pb-4 pt-5"><Logo /></div>
       <div className="flex-1 space-y-5 overflow-y-auto px-3">
         {NAV.map((g, i) => (
           <div key={i}>
@@ -77,12 +81,14 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     end={it.to === '/'}
                     onClick={onNavigate}
                     className={({ isActive }) => cx(
-                      'flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition',
+                      'flex items-center gap-3 rounded-xl px-3 py-[7px] text-[13.5px] font-medium transition',
                       isActive ? 'bg-ink text-surface shadow-card' : 'text-ink2 hover:bg-sunken hover:text-ink',
                     )}
                   >
                     {it.icon}
-                    {it.label}
+                    <span className="flex-1">{it.label}</span>
+                    {it.sample && <span className="h-1.5 w-1.5 rounded-full bg-warn" title="Sample data until GoHighLevel is connected" />}
+                    {it.owner && <Lock size={12} className="opacity-60" aria-label="Owner only" />}
                   </NavLink>
                 </li>
               ))}
@@ -90,18 +96,16 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </div>
-      <div className="m-3 rounded-xl border border-dashed border-line p-3 text-xs text-ink2">
-        <div className="flex items-center gap-2 font-medium text-ink">
-          <span className="h-2 w-2 rounded-full bg-warn" /> Demo data
-        </div>
-        <p className="mt-1 leading-snug text-muted">GoHighLevel and Meta aren't connected yet. Every number is sample data.</p>
+      <div className="space-y-1 border-t border-line px-6 py-3 text-[11px] text-ink2">
+        <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-good" /> Meta: live</div>
+        <div className="flex items-center gap-2" title="Amber-dot screens show sample data until GoHighLevel is linked"><span className="h-1.5 w-1.5 rounded-full bg-warn" /> GoHighLevel: not connected</div>
       </div>
     </nav>
   );
 }
 
 function FilterBar() {
-  const { clientId, setClientId, currency, setCurrency, range, setRange } = useFilters();
+  const { clientId, setClientId, range, setRange } = useFilters();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label className="relative">
@@ -109,18 +113,14 @@ function FilterBar() {
         <select
           value={clientId}
           onChange={(e) => setClientId(e.target.value)}
-          className="h-[34px] max-w-[220px] appearance-none truncate rounded-xl border border-line bg-surface pl-3 pr-8 text-[13px] font-medium text-ink shadow-card outline-none focus:ring-2 focus:ring-brand/30"
+          className="h-[34px] max-w-[230px] appearance-none truncate rounded-xl border border-line bg-surface pl-3 pr-8 text-[13px] font-medium text-ink shadow-card outline-none focus:ring-2 focus:ring-brand/30"
         >
           <option value="all">All clients</option>
-          {CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}{c.account ? '' : ' (no Meta access)'}</option>)}
+          <option value={AGENCY.id}>{AGENCY.name} (our account)</option>
         </select>
         <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" />
       </label>
-      {clientId === 'all' && (
-        <span title="Revenue is never blended across currencies — pick which book to view.">
-          <Segmented size="sm" value={currency} onChange={setCurrency} options={[{ value: 'CAD', label: 'CAD' }, { value: 'USD', label: 'USD' }]} />
-        </span>
-      )}
       <Segmented<Range> size="sm" value={range} onChange={setRange} options={[{ value: 7, label: '7d' }, { value: 30, label: '30d' }, { value: 90, label: '90d' }]} />
     </div>
   );
@@ -157,8 +157,8 @@ export default function Shell() {
               <button onClick={() => setOpen(true)} className="rounded-lg p-1.5 text-ink2 hover:bg-sunken lg:hidden" aria-label="Open menu"><Menu size={20} /></button>
               <div className="lg:hidden"><Logo /></div>
               <div className="hidden items-center gap-2 text-xs text-muted lg:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-warn" />
-                Sample data through Oct 3, 2026
+                <span className="h-1.5 w-1.5 rounded-full bg-good" />
+                Meta synced {SYNCED_AT.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · data through {DATA_THROUGH}
               </div>
             </div>
             <div className="flex items-center gap-2">

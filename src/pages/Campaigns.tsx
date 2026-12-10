@@ -1,30 +1,27 @@
 import { useFilters } from '../lib/filters';
-import { campaignRows } from '../data/selectors';
-import { Grid, Kpi, Page } from '../components/ui';
-import { EntityTable } from '../components/EntityTable';
+import { adRows, campaignRows, windowFor } from '../data/live';
+import { Grid, Kpi, LiveBadge, Page } from '../components/ui';
+import { LiveTable } from '../components/LiveTable';
 import { money, num } from '../lib/format';
 
 export default function Campaigns() {
-  const { scope } = useFilters();
-  const rows = campaignRows(scope);
-  const spend = rows.reduce((a, r) => a + r.s.spend, 0);
-  const leads = rows.reduce((a, r) => a + r.s.leads, 0);
-  const booked = rows.reduce((a, r) => a + r.s.booked, 0);
-  const active = rows.filter((r) => r.status === 'Active').length;
+  const { entities, range, clientId } = useFilters();
+  const rows = campaignRows(adRows(entities, windowFor(range), windowFor(range, 1)));
+  const delivered = rows.filter((r) => r.m.spend > 0);
+  const active = rows.filter((r) => r.status === 'ACTIVE');
+  const budget = active.reduce((a, r) => a + (r.budget ?? 0), 0);
+  const cur = entities[0]?.currency ?? 'USD';
+  const best = [...delivered].filter((r) => r.m.leads >= 3).sort((a, b) => a.m.cpl - b.m.cpl)[0];
 
   return (
-    <Page title="Campaigns" subtitle="Every Meta campaign, judged on what happened after the form fill — booked estimates and signed jobs, not just leads.">
+    <Page title="Campaigns" subtitle={`Every Meta campaign that spent in the last ${range} days, with cost per lead against the ${range} days before.`} actions={<LiveBadge text="Live Meta data" />}>
       <Grid cols={4}>
-        <Kpi label="Campaigns" value={num(rows.length)} sub={`${active} active`} />
-        <Kpi label="Spend" value={money(spend, scope.currency, { compact: true })} />
-        <Kpi label="Cost per lead" value={money(spend / Math.max(leads, 1), scope.currency)} />
-        <Kpi label="Cost per booked estimate" value={money(spend / Math.max(booked, 1), scope.currency)} />
+        <Kpi label="Campaigns delivering" value={num(delivered.length)} sub={`${active.length} active now`} />
+        <Kpi label="Daily budget (active)" value={money(budget, cur)} sub="campaign-level budgets only" def="Sum of daily budgets set at campaign level. Ad-set budgets are on the Ad Sets page." />
+        <Kpi label="Best CPL" value={best ? money(best.m.cpl, best.entity.currency, { cents: true }) : '—'} sub={best ? best.name.slice(0, 32) : 'needs ≥ 3 leads'} />
+        <Kpi label="Zero-lead spenders" value={num(delivered.filter((r) => r.m.leads === 0 && r.m.spend > 25).length)} sub="spent > 25 with no leads" />
       </Grid>
-      <EntityTable
-        title="All campaigns"
-        hint="Downstream numbers are attributed via the campaign id passed from the lead form into HighLevel"
-        rows={rows.map((r) => ({ id: r.id, name: r.name, sub: r.client.name, status: r.status, client: r.client, s: r.s }))}
-      />
+      <LiveTable title="Campaigns" hint="Delivered = spent in this window" rows={rows} showClient={clientId === 'all'} />
     </Page>
   );
 }

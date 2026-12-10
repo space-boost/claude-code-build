@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowDownRight, ArrowUpRight, Info } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, FlaskConical, Info } from 'lucide-react';
 import { cx } from '../lib/format';
 
 export function Page({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
@@ -203,6 +203,28 @@ export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
   return (
     <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-sunken font-semibold text-ink2" style={{ width: size, height: size, fontSize: size * 0.38 }}>
       {initials}
+    </span>
+  );
+}
+
+/** Marks a screen whose numbers are sample data until GoHighLevel is connected. */
+export function SampleBanner({ needs = 'GoHighLevel' }: { needs?: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-dashed border-warn/50 bg-warn/5 px-4 py-3 text-[13px]">
+      <FlaskConical size={16} className="mt-0.5 shrink-0 text-warn" />
+      <p className="text-ink2">
+        <span className="font-medium text-ink">Sample data.</span> This screen fills in automatically once {needs} is connected. The client names are real; the numbers are not.
+      </p>
+    </div>
+  );
+}
+
+/** Marks a screen backed by real synced data. */
+export function LiveBadge({ text }: { text: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-ink2 shadow-card">
+      <span className="h-1.5 w-1.5 rounded-full bg-good" />
+      {text}
     </span>
   );
 }

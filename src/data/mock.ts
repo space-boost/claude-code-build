@@ -3,6 +3,8 @@
 // connections land, this module is replaced by queries against the warehouse —
 // the shapes below mirror the blueprint's tables (§2.1).
 
+import { CLIENTS as LIVE_CLIENTS } from './live';
+
 export type Currency = 'CAD' | 'USD';
 export type Health = 'healthy' | 'watch' | 'at-risk';
 
@@ -83,27 +85,9 @@ const jitter = (spread = 0.25) => 1 + (rng() - 0.5) * 2 * spread;
 const sround = (x: number) => Math.floor(x + rng());
 
 // ── clients ──────────────────────────────────────────────────────────────────
-const CLIENT_SEED: [string, string, string, Currency][] = [
-  ['Northshore Windows & Doors', 'Barrie', 'ON', 'CAD'],
-  ['Clearview Home Exteriors', 'Mississauga', 'ON', 'CAD'],
-  ['Lakeside Window Co.', 'Kingston', 'ON', 'CAD'],
-  ['Maple Crest Windows', 'Oakville', 'ON', 'CAD'],
-  ['Summit Door & Window', 'Ottawa', 'ON', 'CAD'],
-  ['TrueFrame Renovations', 'Hamilton', 'ON', 'CAD'],
-  ['Heritage Glass & Entry', 'London', 'ON', 'CAD'],
-  ['Brightline Windows', 'Kitchener', 'ON', 'CAD'],
-  ['Evergreen Window Pros', 'Guelph', 'ON', 'CAD'],
-  ['Pinnacle Entry Systems', 'Burlington', 'ON', 'CAD'],
-  ['Cornerstone Windows', 'Calgary', 'AB', 'CAD'],
-  ['Prairie Sky Windows', 'Saskatoon', 'SK', 'CAD'],
-  ['Coastline Doors', 'Halifax', 'NS', 'CAD'],
-  ['Westwind Exteriors', 'Kelowna', 'BC', 'CAD'],
-  ['Rideau Window Works', 'Nepean', 'ON', 'CAD'],
-  ['Great Lakes Window Co.', 'Grand Rapids', 'MI', 'USD'],
-  ['Empire State Doors', 'Buffalo', 'NY', 'USD'],
-  ['Golden Coast Windows', 'Sacramento', 'CA', 'USD'],
-  ['Ironwood Entry Doors', 'Columbus', 'OH', 'USD'],
-];
+// Same clients as the live roster (scripts/clients.json), so sample screens and
+// real screens line up. Locations are unknown until GHL is linked.
+const CLIENT_SEED: [string, string, string, Currency][] = LIVE_CLIENTS.map((c) => [c.name, '', '', 'USD']);
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
@@ -143,7 +127,7 @@ export const CLIENTS: Client[] = CLIENT_SEED.map(([name, city, region, currency]
     setter,
     metaAccountId: `act_${(1048576 + Math.floor(rng() * 8_000_000)).toString()}`,
     ghlLocationId: Array.from({ length: 20 }, () => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(rng() * 56)]).join(''),
-    qualifier: `Homeowner · in ${city} service area · ≥${3 + (i % 4)} openings · decision maker present`,
+    qualifier: `Homeowner · in service area · ≥${3 + (i % 4)} openings · decision maker present`,
     p,
   };
 });

@@ -1,140 +1,171 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, OctagonAlert } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Info, Lock, OctagonAlert } from 'lucide-react';
 import { useFilters } from '../lib/filters';
-import { attention, callCenter, clientMetrics, metrics, prevMetrics, scopeClients, trend, type Scope } from '../data/selectors';
-import { Badge, Card, Grid, Kpi, Page, Table, Td } from '../components/ui';
-import { Funnel, TrendChart } from '../components/charts';
-import { minutes, money, num, pct, ratio } from '../lib/format';
+import { adRows, alerts, CLIENTS, health, series, totals, windowFor, type Entity } from '../data/live';
+import { Badge, Card, Grid, Kpi, LiveBadge, Page, Table, Td } from '../components/ui';
+import { Spark, TrendChart } from '../components/charts';
+import { money, num, pct } from '../lib/format';
 
-const change = (a: number, b: number) => (b ? a / b - 1 : undefined);
+// eslint-disable-next-line react-refresh/only-export-components
+export const change = (a: number, b: number) => (isFinite(a) && isFinite(b) && b ? a / b - 1 : undefined);
 
-export function OverviewBody({ scope }: { scope: Scope }) {
-  const m = metrics(scope);
-  const p = prevMetrics(scope);
-  const cc = callCenter(scope);
-  const cur = scope.currency;
-  const t = trend(scope);
-  const alerts = attention(scope);
-
+export function MetaKpis({ entities, days }: { entities: Entity[]; days: number }) {
+  const cur = entities[0]?.currency ?? 'USD';
+  const w = windowFor(days), pw = windowFor(days, 1);
+  const m = totals(entities, w), p = totals(entities, pw);
+  const live = adRows(entities, w, pw).filter((r) => r.ad.status === 'ACTIVE').length;
   return (
-    <>
-      <Grid cols={4}>
-        <Kpi label="Ad spend" value={money(m.spend, cur, { compact: true })} delta={change(m.spend, p.spend)} goodWhen="neutral" sub="vs prev. period" />
-        <Kpi label="Leads" value={num(m.leads)} delta={change(m.leads, p.leads)} sub={`${money(m.cpl, cur)} per lead`} />
-        <Kpi label="Estimates booked" value={num(m.booked)} delta={change(m.booked, p.booked)} sub={`${pct(m.bookRate)} of leads`} def="Appointments created ÷ leads" />
-        <Kpi label="Cost per booked estimate" value={money(m.costPerBooked, cur)} delta={change(m.costPerBooked, p.costPerBooked)} goodWhen="down" def="Client spend ÷ appointments created" />
-        <Kpi label="Show rate" value={pct(m.showRate)} delta={change(m.showRate, p.showRate)} target={{ text: 'Target 70%', met: m.showRate >= 0.7 }} def="Showed ÷ (showed + no-show). Excludes cancellations." />
-        <Kpi label="Jobs won" value={num(m.won)} delta={change(m.won, p.won)} sub={`${pct(m.closePerShown)} of estimates held`} def="Opportunities moved to Won in HighLevel" />
-        <Kpi label="Revenue" value={money(m.revenue, cur, { compact: true })} delta={change(m.revenue, p.revenue)} sub={`AOV ${money(m.aov, cur, { compact: true })}`} def="Sum of monetaryValue on won opportunities, in source currency" />
-        <Kpi label="ROAS" value={ratio(m.roas)} delta={change(m.roas, p.roas)} sub={`CAC ${money(m.cac, cur)}`} def="Revenue ÷ ad spend" />
-      </Grid>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <Card title="Leads → booked estimates" hint={scope.days > 30 ? 'Weekly totals' : 'Daily totals'} className="xl:col-span-2">
-          <TrendChart
-            data={t}
-            series={[{ key: 'leads', label: 'Leads', slot: 1 }, { key: 'booked', label: 'Booked', slot: 2 }]}
-            height={330}
-          />
-        </Card>
-        <Card title="Needs attention" hint="Things a human should fix today">
-          <ul className="-mx-1 space-y-1">
-            {alerts.map((a, i) => {
-              const body = (
-                <div className="flex gap-3 rounded-xl px-1 py-2 transition hover:bg-sunken">
-                  {a.level === 'critical'
-                    ? <OctagonAlert size={16} className="mt-0.5 shrink-0 text-bad" aria-label="Critical" />
-                    : <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warn" aria-label="Warning" />}
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-medium text-ink">{a.title}</div>
-                    <div className="mt-0.5 text-xs leading-snug text-muted">{a.detail}</div>
-                  </div>
-                </div>
-              );
-              return <li key={i}>{a.clientId ? <Link to={`/clients/${a.clientId}`}>{body}</Link> : body}</li>;
-            })}
-            {alerts.length === 0 && <li className="py-6 text-center text-sm text-muted">All clear.</li>}
-          </ul>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Card title="Pipeline leakage" hint="Conversion and absolute loss at every step" right={<Link to="/pipeline" className="text-xs font-medium text-brand hover:underline">Details</Link>}>
-          <Funnel steps={[
-            { label: 'Leads', value: m.leads },
-            { label: 'Contacted', value: m.contacted },
-            { label: 'Qualified', value: m.qualified },
-            { label: 'Booked', value: m.booked },
-            { label: 'Showed', value: m.showed },
-            { label: 'Quoted', value: m.quoted },
-            { label: 'Won', value: m.won },
-          ]} />
-        </Card>
-        <Card title="Call center pulse" hint="Space Boost setters — the part clients pay for" right={<Link to="/call-center" className="text-xs font-medium text-brand hover:underline">Details</Link>}>
-          <div className="grid grid-cols-2 gap-3">
-            <Pulse label="Speed to lead (median)" value={minutes(cc.speedMedian)} ok={cc.speedMedian <= 5} goal="≤ 5 min" />
-            <Pulse label="Touched under 5 min" value={pct(cc.under5)} ok={cc.under5 >= 0.7} goal="≥ 70%" />
-            <Pulse label="Contact rate" value={pct(cc.contactRate)} ok={cc.contactRate >= 0.55} goal="55–70%" />
-            <Pulse label="No touch in 24 h" value={pct(cc.noTouch24h, 1)} ok={cc.noTouch24h < 0.05} goal="< 5%" />
-            <Pulse label="Dials per lead (7 d)" value={num(cc.dialsPerLead, 1)} ok={cc.dialsPerLead >= 6} goal="≥ 6" />
-            <Pulse label="Booking rate (contacted)" value={pct(cc.bookRateContacted)} ok={cc.bookRateContacted >= 0.35} goal="≥ 35%" />
-          </div>
-        </Card>
-      </div>
-
-      {scope.clientIds.length > 1 && <ClientSnapshot scope={scope} />}
-    </>
+    <Grid cols={4}>
+      <Kpi label="Ad spend" value={money(m.spend, cur)} delta={change(m.spend, p.spend)} goodWhen="neutral" sub={`vs prior ${days} days`} />
+      <Kpi label="Leads" value={num(m.leads)} delta={change(m.leads, p.leads)} sub="as reported by Meta" def="Lead events Meta attributes to the ads (instant forms and pixel). GoHighLevel will confirm the real count." />
+      <Kpi label="Cost per lead" value={money(m.cpl, cur, { cents: m.cpl < 100 })} delta={change(m.cpl, p.cpl)} goodWhen="down" />
+      <Kpi label="Link CTR" value={pct(m.ctr, 2)} delta={change(m.ctr, p.ctr)} target={{ text: 'Target ≥ 1%', met: m.ctr >= 0.01 }} def="Link clicks ÷ impressions" />
+      <Kpi label="Cost per link click" value={money(m.cpc, cur, { cents: true })} delta={change(m.cpc, p.cpc)} goodWhen="down" />
+      <Kpi label="CPM" value={money(m.cpm, cur, { cents: true })} delta={change(m.cpm, p.cpm)} goodWhen="down" def="Cost per 1,000 impressions" />
+      <Kpi label="Hook rate" value={pct(m.hookRate)} delta={change(m.hookRate, p.hookRate)} target={{ text: 'Target ≥ 25%', met: m.hookRate >= 0.25 }} def="3-second video views ÷ impressions" />
+      <Kpi label="Live ads" value={num(live)} sub={`${num(m.impressions)} impressions`} />
+    </Grid>
   );
 }
 
-function Pulse({ label, value, ok, goal }: { label: string; value: string; ok: boolean; goal: string }) {
+export function MetaTrends({ entities, days }: { entities: Entity[]; days: number }) {
+  const cur = entities[0]?.currency ?? 'USD';
+  const data = series(entities, windowFor(days), days > 30 ? 'week' : 'day');
+  const hint = days > 30 ? 'Weekly totals' : 'Daily totals';
   return (
-    <div className="rounded-xl bg-sunken/70 p-3.5">
-      <div className="text-xs text-ink2">{label}</div>
-      <div className="mt-1 text-xl font-semibold tracking-tight text-ink">{value}</div>
-      <div className={`mt-1 inline-flex items-center gap-1 text-[11px] font-medium ${ok ? 'text-good' : 'text-warn'}`}>
-        <span className={`h-1.5 w-1.5 rounded-full ${ok ? 'bg-good' : 'bg-warn'}`} />
-        {ok ? 'On target' : 'Below target'} · {goal}
-      </div>
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <Card title="Leads" hint={hint}>
+        <TrendChart data={data} series={[{ key: 'leads', label: 'Leads', slot: 1 }]} height={230} />
+      </Card>
+      <Card title="Ad spend" hint={hint}>
+        <TrendChart data={data} series={[{ key: 'spend', label: 'Spend', slot: 2 }]} height={230} format={(v) => money(v, cur)} />
+      </Card>
     </div>
   );
 }
 
-function ClientSnapshot({ scope }: { scope: Scope }) {
-  const rows = scopeClients(scope)
-    .map((c) => ({ c, m: clientMetrics(c, scope.days) }))
-    .sort((a, b) => b.m.spend - a.m.spend)
-    .slice(0, 8);
+export default function Overview() {
+  const { entities, range, clientId } = useFilters();
+  const list = alerts(clientId === 'all' ? CLIENTS : entities, range);
+  const single = clientId !== 'all' ? entities[0] : undefined;
+
   return (
-    <Card title="Clients at a glance" hint="Top accounts by spend" right={<Link to="/clients" className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">All clients <ArrowRight size={12} /></Link>}>
-      <Table head={[{ label: 'Client' }, { label: 'Spend', right: true }, { label: 'Leads', right: true }, { label: 'CPL', right: true }, { label: 'Cost / booked', right: true }, { label: 'Show rate', right: true }, { label: 'ROAS', right: true }]}>
-        {rows.map(({ c, m }) => (
-          <tr key={c.id} className="hover:bg-sunken/50">
-            <Td><Link to={`/clients/${c.id}`} className="font-medium hover:text-brand">{c.name}</Link><div className="text-xs text-muted">{c.city}, {c.region}</div></Td>
-            <Td right>{money(m.spend, c.currency)}</Td>
-            <Td right>{num(m.leads)}</Td>
-            <Td right>{money(m.cpl, c.currency)}</Td>
-            <Td right>{money(m.costPerBooked, c.currency)}</Td>
-            <Td right><Badge tone={m.showRate >= 0.7 ? 'good' : m.showRate >= 0.62 ? 'warn' : 'bad'}>{pct(m.showRate)}</Badge></Td>
-            <Td right className="font-medium">{ratio(m.roas)}</Td>
-          </tr>
-        ))}
+    <Page
+      title="Overview"
+      subtitle={single
+        ? `${single.name} · last ${range} days vs the ${range} days before`
+        : `${entities.length} clients with Meta access · last ${range} days vs the ${range} days before`}
+      actions={<LiveBadge text="Live Meta data" />}
+    >
+      {single && !single.account ? (
+        <NoAccess e={single} />
+      ) : (
+        <>
+          <MetaKpis entities={entities} days={range} />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <div className="xl:col-span-2"><MetaTrends entities={entities} days={range} /></div>
+            <AttentionCard list={list} />
+          </div>
+        </>
+      )}
+      {!single && <Scoreboard days={range} />}
+      <PipelinePlaceholder />
+    </Page>
+  );
+}
+
+function AttentionCard({ list }: { list: ReturnType<typeof alerts> }) {
+  return (
+    <Card title="Needs attention" hint="Computed from the latest sync">
+      <ul className="-mx-1 max-h-[560px] space-y-1 overflow-y-auto">
+        {list.map((a, i) => {
+          const Icon = a.level === 'critical' ? OctagonAlert : a.level === 'warning' ? AlertTriangle : Info;
+          const color = a.level === 'critical' ? 'text-bad' : a.level === 'warning' ? 'text-warn' : 'text-muted';
+          const body = (
+            <div className="flex gap-3 rounded-xl px-1 py-2 transition hover:bg-sunken">
+              <Icon size={16} className={`mt-0.5 shrink-0 ${color}`} aria-label={a.level} />
+              <div className="min-w-0">
+                <div className="text-[13px] font-medium text-ink">{a.title}</div>
+                <div className="mt-0.5 text-xs leading-snug text-muted">{a.detail}</div>
+              </div>
+            </div>
+          );
+          return <li key={i}>{a.entityId ? <Link to={`/clients/${a.entityId}`}>{body}</Link> : body}</li>;
+        })}
+        {list.length === 0 && <li className="py-6 text-center text-sm text-muted">All clear.</li>}
+      </ul>
+    </Card>
+  );
+}
+
+function Scoreboard({ days }: { days: number }) {
+  const w = windowFor(days), pw = windowFor(days, 1);
+  const rows = CLIENTS.map((e) => ({
+    e,
+    m: totals([e], w),
+    p: totals([e], pw),
+    h: health(e, days),
+    spark: series([e], windowFor(Math.max(days, 28)), 'week').map((d) => d.leads),
+  })).sort((a, b) => b.m.spend - a.m.spend);
+
+  return (
+    <Card title="Client scoreboard" hint={`All active clients · last ${days} days`} right={<Link to="/clients" className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">Clients <ArrowRight size={12} /></Link>}>
+      <Table minWidth={900} head={[
+        { label: 'Client' }, { label: 'Status' }, { label: 'Leads trend' }, { label: 'Spend', right: true }, { label: 'Leads', right: true },
+        { label: 'CPL', right: true }, { label: 'CPL change', right: true }, { label: 'Link CTR', right: true }, { label: 'GoHighLevel' },
+      ]}>
+        {rows.map(({ e, m, p, h, spark }) => {
+          const d = change(m.cpl, p.cpl);
+          return (
+            <tr key={e.id} className="hover:bg-sunken/50">
+              <Td>
+                <Link to={`/clients/${e.id}`} className="font-medium hover:text-brand">{e.name}</Link>
+                <div className="text-xs text-muted">{e.accountLabel && e.accountLabel !== e.name ? `Meta: ${e.accountLabel}` : e.account ? e.currency : 'Ad account not shared'}</div>
+              </Td>
+              <Td><Badge tone={h.tone}>{h.label}</Badge></Td>
+              <Td>{e.account ? <Spark values={spark} /> : <span className="text-muted">—</span>}</Td>
+              <Td right>{e.account ? money(m.spend, e.currency) : '—'}</Td>
+              <Td right>{e.account ? num(m.leads) : '—'}</Td>
+              <Td right className="font-medium">{e.account ? money(m.cpl, e.currency, { cents: m.cpl < 100 }) : '—'}</Td>
+              <Td right>{d === undefined ? <span className="text-muted">—</span> : <span className={d > 0 ? 'text-bad' : 'text-good'}>{d > 0 ? '+' : ''}{Math.round(d * 100)}%</span>}</Td>
+              <Td right>{e.account ? pct(m.ctr, 2) : '—'}</Td>
+              <Td>{e.ghlLinked ? <Badge tone="good">Linked</Badge> : <Badge>Not linked</Badge>}</Td>
+            </tr>
+          );
+        })}
       </Table>
     </Card>
   );
 }
 
-export default function Overview() {
-  const { scope, clientId } = useFilters();
-  const name = scopeClients(scope)[0]?.name;
+function PipelinePlaceholder() {
   return (
-    <Page
-      title="Overview"
-      subtitle={clientId === 'all'
-        ? `All ${scope.clientIds.length} ${scope.currency} clients · last ${scope.days} days. From ad spend to signed jobs.`
-        : `${name} · last ${scope.days} days`}
-    >
-      <OverviewBody scope={scope} />
-    </Page>
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sunken text-ink2"><Lock size={16} /></span>
+          <div>
+            <div className="text-[15px] font-semibold text-ink">Booked estimates, show rate, jobs sold and revenue</div>
+            <p className="mt-0.5 max-w-2xl text-[13px] text-ink2">These come from GoHighLevel. Once the token is fixed they appear here next to the Meta numbers, and cost per booked estimate and ROAS become real.</p>
+          </div>
+        </div>
+        <Link to="/pipeline" className="rounded-xl border border-line px-3 py-1.5 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink">Preview with sample data</Link>
+      </div>
+    </Card>
+  );
+}
+
+export function NoAccess({ e }: { e: Entity }) {
+  return (
+    <Card>
+      <div className="py-6 text-center">
+        <div className="text-[15px] font-semibold text-ink">{e.name} isn't syncing yet</div>
+        <p className="mx-auto mt-1 max-w-xl text-[13px] text-ink2">
+          {e.syncError
+            ? `Meta returned an error: ${e.syncError}`
+            : 'Its ad account isn’t shared with Space Boost’s Conversions API System User. In Meta Business Settings → Users → System users, assign the account with "View performance" access, then run the sync again.'}
+        </p>
+      </div>
+    </Card>
   );
 }

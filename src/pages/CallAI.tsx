@@ -1,6 +1,6 @@
 import { useFilters } from '../lib/filters';
 import { OBJECTIONS, PAIN_POINTS, SCORE_PILLARS, leaderboard, recentCalls } from '../data/selectors';
-import { Avatar, Badge, BarList, Card, Grid, Kpi, Page, Table, Td } from '../components/ui';
+import { Avatar, Badge, BarList, Card, Grid, Kpi, Page, Table, Td, SampleBanner } from '../components/ui';
 import { ago, num, pct } from '../lib/format';
 
 const tone = (s: number) => (s >= 75 ? 'good' : s >= 60 ? 'neutral' : s > 0 ? 'warn' : 'neutral') as 'good' | 'neutral' | 'warn';
@@ -13,6 +13,7 @@ export default function CallAI() {
 
   return (
     <Page title="Call AI" subtitle="Every recorded call is transcribed and scored against the window & door scorecard. Use it for setter coaching and as evidence when a client says the leads are bad.">
+      <SampleBanner />
       <Grid cols={4}>
         <Kpi label="Calls analysed" value={num(Math.round(scope.days * scope.clientIds.length * 4.2))} sub={`last ${scope.days} days`} />
         <Kpi label="Average call score" value={num(avg)} sub="out of 100" />

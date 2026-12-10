@@ -1,7 +1,7 @@
 import { CheckCircle2, CircleDashed } from 'lucide-react';
 import { useFilters } from '../lib/filters';
 import { clientMetrics, leadTimeVsShow, metrics, prevMetrics, scopeClients, upcoming } from '../data/selectors';
-import { Badge, BarList, Card, Grid, Kpi, Page } from '../components/ui';
+import { Badge, BarList, Card, Grid, Kpi, Page, SampleBanner } from '../components/ui';
 import { RateBars } from '../components/charts';
 import { money, num, pct } from '../lib/format';
 
@@ -19,6 +19,7 @@ export default function Appointments() {
 
   return (
     <Page title="Appointments" subtitle="Estimates booked, held, missed and cancelled. Cancellations and no-shows are always reported separately.">
+      <SampleBanner />
       <Grid cols={4}>
         <Kpi label="Estimates booked" value={num(m.booked)} delta={change(m.booked, p.booked)} sub={`${money(m.costPerBooked, scope.currency)} each`} />
         <Kpi label="Booking rate" value={pct(m.bookRate)} sub={`${pct(m.qualBookRate)} of qualified leads`} def="Appointments created ÷ leads" />

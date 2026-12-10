@@ -1,16 +1,17 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { scopeFor, type Scope } from '../data/selectors';
-import type { Currency } from '../data/mock';
+import { linkedClients, entityById, type Entity } from '../data/live';
 
 export type Range = 7 | 30 | 90;
 
 interface Filters {
-  clientId: string; // 'all' or a client id
-  currency: Currency;
+  clientId: string; // 'all' (every client) or an entity id
   range: Range;
   setClientId: (id: string) => void;
-  setCurrency: (c: Currency) => void;
   setRange: (r: Range) => void;
+  /** Real Meta entities in scope. 'all' means every linked client (the agency's own account is separate). */
+  entities: Entity[];
+  /** Sample-data scope for the screens that wait on GoHighLevel. */
   scope: Scope;
 }
 
@@ -18,14 +19,17 @@ const Ctx = createContext<Filters | null>(null);
 
 export function FiltersProvider({ children }: { children: ReactNode }) {
   const [clientId, setClientId] = useState('all');
-  const [currency, setCurrency] = useState<Currency>('CAD');
   const [range, setRange] = useState<Range>(30);
-  const scope = useMemo(() => scopeFor(clientId, currency, range), [clientId, currency, range]);
-  return (
-    <Ctx.Provider value={{ clientId, currency, range, setClientId, setCurrency, setRange, scope }}>
-      {children}
-    </Ctx.Provider>
-  );
+  const value = useMemo(() => {
+    const one = clientId === 'all' ? undefined : entityById(clientId);
+    return {
+      clientId, range, setClientId, setRange,
+      entities: one ? [one] : linkedClients(),
+      // The agency account has no GHL pipeline; sample screens fall back to all clients.
+      scope: scopeFor(one?.kind === 'client' ? clientId : 'all', 'USD', range),
+    };
+  }, [clientId, range]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

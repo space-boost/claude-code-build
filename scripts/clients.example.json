@@ -1,0 +1,26 @@
+{
+  "_note": "Copy to scripts/clients.json (git-ignored) and fill in real ids. metaAccountId from Meta Business Settings; ghlLocationId from GoHighLevel. null = not linked yet.",
+  "clients": [
+    {
+      "id": "client-a",
+      "name": "Client A Windows",
+      "metaAccountId": null,
+      "ghlLocationId": null,
+      "status": "active"
+    },
+    {
+      "id": "client-b",
+      "name": "Client B Doors",
+      "metaAccountId": null,
+      "ghlLocationId": null,
+      "status": "active"
+    }
+  ],
+  "agency": {
+    "id": "agency",
+    "name": "Our agency",
+    "metaAccountId": null,
+    "ghlLocationId": null,
+    "status": "agency"
+  }
+}

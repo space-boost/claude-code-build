@@ -1,6 +1,6 @@
 import { useFilters } from '../lib/filters';
 import { adRows, campaignRows, qualification, scopeClients } from '../data/selectors';
-import { Badge, BarList, Card, Grid, Kpi, Page, Table, Td } from '../components/ui';
+import { Badge, BarList, Card, Grid, Kpi, Page, Table, Td, SampleBanner } from '../components/ui';
 import { num, pct } from '../lib/format';
 
 export default function LeadQuality() {
@@ -20,6 +20,7 @@ export default function LeadQuality() {
 
   return (
     <Page title="Lead Quality" subtitle="Which leads are worth calling, and why the rest aren't. This is the feedback that fixes targeting instead of blaming setters.">
+      <SampleBanner />
       <Grid cols={4}>
         <Kpi label="Qualified leads" value={num(q.qualified)} sub={`of ${num(q.leads)} leads`} def="Meets the client's qualifier (configured per location)" />
         <Kpi label="Unqualified rate" value={pct(q.unqualRate)} target={{ text: 'Target < 35%', met: q.unqualRate < 0.35 }} def="Leads marked disqualified ÷ leads" />
