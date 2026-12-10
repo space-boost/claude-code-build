@@ -22,7 +22,7 @@ export function MetaKpis({ entities, days }: { entities: Entity[]; days: number 
       <Kpi label="Link CTR" value={pct(m.ctr, 2)} delta={change(m.ctr, p.ctr)} target={{ text: 'Target ≥ 1%', met: m.ctr >= 0.01 }} def="Link clicks ÷ impressions" />
       <Kpi label="Cost per link click" value={money(m.cpc, cur, { cents: true })} delta={change(m.cpc, p.cpc)} goodWhen="down" />
       <Kpi label="CPM" value={money(m.cpm, cur, { cents: true })} delta={change(m.cpm, p.cpm)} goodWhen="down" def="Cost per 1,000 impressions" />
-      <Kpi label="Hook rate" value={pct(m.hookRate)} delta={change(m.hookRate, p.hookRate)} target={{ text: 'Target ≥ 25%', met: m.hookRate >= 0.25 }} def="3-second video views ÷ impressions" />
+      <Kpi label="Hook rate" value={pct(m.hookRate)} delta={change(m.hookRate, p.hookRate)} target={isFinite(m.hookRate) ? { text: 'Target ≥ 25%', met: m.hookRate >= 0.25 } : undefined} sub={isFinite(m.hookRate) ? undefined : 'no video ads'} def="3-second video views ÷ impressions" />
       <Kpi label="Live ads" value={num(live)} sub={`${num(m.impressions)} impressions`} />
     </Grid>
   );
@@ -149,7 +149,7 @@ function PipelinePlaceholder() {
             <p className="mt-0.5 max-w-2xl text-[13px] text-ink2">These come from GoHighLevel. Once the token is fixed they appear here next to the Meta numbers, and cost per booked estimate and ROAS become real.</p>
           </div>
         </div>
-        <Link to="/pipeline" className="rounded-xl border border-line px-3 py-1.5 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink">Preview with sample data</Link>
+        <Link to="/integrations" className="rounded-xl border border-line px-3 py-1.5 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink">Connection status</Link>
       </div>
     </Card>
   );

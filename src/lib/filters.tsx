@@ -1,5 +1,4 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { scopeFor, type Scope } from '../data/selectors';
 import { linkedClients, entityById, type Entity } from '../data/live';
 
 export type Range = 7 | 30 | 90;
@@ -11,8 +10,6 @@ interface Filters {
   setRange: (r: Range) => void;
   /** Real Meta entities in scope. 'all' means every linked client (the agency's own account is separate). */
   entities: Entity[];
-  /** Sample-data scope for the screens that wait on GoHighLevel. */
-  scope: Scope;
 }
 
 const Ctx = createContext<Filters | null>(null);
@@ -25,8 +22,6 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     return {
       clientId, range, setClientId, setRange,
       entities: one ? [one] : linkedClients(),
-      // The agency account has no GHL pipeline; sample screens fall back to all clients.
-      scope: scopeFor(one?.kind === 'client' ? clientId : 'all', 'USD', range),
     };
   }, [clientId, range]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

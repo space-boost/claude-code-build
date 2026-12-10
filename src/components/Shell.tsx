@@ -10,7 +10,7 @@ import { useTheme } from '../lib/theme';
 import { cx } from '../lib/format';
 import { Segmented } from './ui';
 
-type NavItem = { to: string; label: string; icon: ReactNode; sample?: boolean; owner?: boolean };
+type NavItem = { to: string; label: string; icon: ReactNode; partial?: boolean; owner?: boolean };
 const NAV: { group?: string; items: NavItem[] }[] = [
   { items: [{ to: '/', label: 'Overview', icon: <LayoutGrid size={17} /> }] },
   {
@@ -26,17 +26,17 @@ const NAV: { group?: string; items: NavItem[] }[] = [
   {
     group: 'Sales ops',
     items: [
-      { to: '/call-center', label: 'Call Center', icon: <PhoneCall size={17} />, sample: true },
-      { to: '/appointments', label: 'Appointments', icon: <CalendarCheck size={17} />, sample: true },
-      { to: '/lead-quality', label: 'Lead Quality', icon: <Filter size={17} />, sample: true },
-      { to: '/pipeline', label: 'Pipeline & Revenue', icon: <Wallet size={17} />, sample: true },
+      { to: '/call-center', label: 'Call Center', icon: <PhoneCall size={17} />, partial: true },
+      { to: '/appointments', label: 'Appointments', icon: <CalendarCheck size={17} />, partial: true },
+      { to: '/lead-quality', label: 'Lead Quality', icon: <Filter size={17} />, partial: true },
+      { to: '/pipeline', label: 'Pipeline & Revenue', icon: <Wallet size={17} />, partial: true },
     ],
   },
   {
     group: 'Intelligence',
     items: [
-      { to: '/attribution', label: 'Attribution', icon: <Radar size={17} />, sample: true },
-      { to: '/call-ai', label: 'Call AI', icon: <AudioLines size={17} />, sample: true },
+      { to: '/attribution', label: 'Attribution', icon: <Radar size={17} />, partial: true },
+      { to: '/call-ai', label: 'Call AI', icon: <AudioLines size={17} />, partial: true },
     ],
   },
   {
@@ -87,7 +87,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     {it.icon}
                     <span className="flex-1">{it.label}</span>
-                    {it.sample && <span className="h-1.5 w-1.5 rounded-full bg-warn" title="Sample data until GoHighLevel is connected" />}
+                    {it.partial && <span className="h-1.5 w-1.5 rounded-full bg-warn" title="Meta data only. More appears once GoHighLevel is connected" />}
                     {it.owner && <Lock size={12} className="opacity-60" aria-label="Owner only" />}
                   </NavLink>
                 </li>
@@ -98,7 +98,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <div className="space-y-1 border-t border-line px-6 py-3 text-[11px] text-ink2">
         <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-good" /> Meta: live</div>
-        <div className="flex items-center gap-2" title="Amber-dot screens show sample data until GoHighLevel is linked"><span className="h-1.5 w-1.5 rounded-full bg-warn" /> GoHighLevel: not connected</div>
+        <div className="flex items-center gap-2" title="Amber-dot screens show Meta data only until GoHighLevel is linked"><span className="h-1.5 w-1.5 rounded-full bg-warn" /> GoHighLevel: not connected</div>
       </div>
     </nav>
   );

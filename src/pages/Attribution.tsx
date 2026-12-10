@@ -1,78 +1,104 @@
-import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, CircleAlert, XCircle } from 'lucide-react';
 import { useFilters } from '../lib/filters';
-import { eventLadder, eventLog } from '../data/selectors';
-import { Badge, Card, Grid, Kpi, Page, Table, Td, SampleBanner } from '../components/ui';
-import { ago, num } from '../lib/format';
+import { deepEvents, SYNCED_AT, totals, windowFor } from '../data/live';
+import { Awaiting, Badge, Card, Grid, Kpi, LiveBadge, Page, Table, Td } from '../components/ui';
+import { num, pct } from '../lib/format';
+import { NoAccess } from './Overview';
+
+// Standard Meta events that mean a lead went further than a form fill.
+const DEEP = ['schedule', 'purchase', 'submit_application', 'contact', 'complete_registration'];
+
+const hoursSince = (iso: string) => (SYNCED_AT.getTime() - new Date(iso).getTime()) / 36e5;
+function freshness(lastFired: string | null) {
+  if (!lastFired) return { tone: 'neutral' as const, label: 'Never fired', icon: XCircle };
+  const h = hoursSince(lastFired);
+  if (h <= 48) return { tone: 'good' as const, label: 'Firing', icon: CheckCircle2 };
+  if (h <= 24 * 7) return { tone: 'warn' as const, label: `${Math.round(h / 24)}d ago`, icon: CircleAlert };
+  return { tone: 'neutral' as const, label: `${Math.round(h / 24)}d ago`, icon: XCircle };
+}
 
 export default function Attribution() {
-  const { scope } = useFilters();
-  const ladder = eventLadder(scope);
-  const log = eventLog(scope);
-  const sent = ladder.reduce((a, e) => a + e.fired, 0);
-  const emq = ladder.reduce((a, e) => a + e.emq * e.fired, 0) / Math.max(sent, 1);
-  const schedule = ladder.find((e) => e.event === 'Schedule')!;
+  const { entities, range } = useFilters();
+  const linked = entities.filter((e) => e.account);
+  if (!linked.length) return <Page title="Attribution">{entities[0] && <NoAccess e={entities[0]} />}</Page>;
+
+  const preset = range === 90 ? 'last_90d' : 'last_30d';
+  const days = range === 90 ? 90 : 30;
+  const w = windowFor(days);
+  const events = deepEvents(linked, preset);
+  const deep = events.filter((e) => DEEP.includes(e.event));
+  const pixels = linked.flatMap((e) => (e.account?.pixels ?? []).map((p) => ({ e, p, f: freshness(p.lastFired) })))
+    .sort((a, b) => (b.p.lastFired ?? '').localeCompare(a.p.lastFired ?? ''));
+  const clientsFiring = linked.filter((e) => (e.account?.pixels ?? []).some((p) => freshness(p.lastFired).tone === 'good')).length;
+  const rows = linked.map((e) => {
+    const m = totals([e], w);
+    const ev = deepEvents([e], preset);
+    return { e, m, ev };
+  });
+  const all = totals(linked, w);
 
   return (
-    <Page title="Attribution" subtitle="Deep-funnel events sent back to Meta's Conversions API, so the algorithm optimises for signed jobs instead of form fills.">
-      <SampleBanner />
+    <Page
+      title="Attribution"
+      subtitle="What Meta can measure for each client: the click-to-lead path, which pixel events it receives, and whether booked and sold jobs are sent back. Meta can only optimise for what it's told."
+      actions={<LiveBadge text="Live Meta data" />}
+    >
       <Grid cols={4}>
-        <Kpi label="Events sent to Meta" value={num(sent)} sub={`last ${scope.days} days`} />
-        <Kpi label="Event match quality" value={`${emq.toFixed(1)} / 10`} target={{ text: 'Target ≥ 7.0', met: emq >= 7 }} def="Meta's score for how well our hashed email/phone/zip match a person" />
-        <Kpi label="Rejected sends" value="1" sub="silent failures are worse than none" />
-        <Kpi label="Campaign-id coverage" value="74%" sub="leads with campaign + ad id in HighLevel" def="Instant forms must pass campaign/ad ids into GHL or ad-level ROI stays estimated" />
+        <Kpi label="Clients with a live pixel" value={`${clientsFiring} / ${linked.length}`} sub="a pixel fired in the last 48 hours" target={{ text: clientsFiring === linked.length ? 'All tracking' : 'Check the site', met: clientsFiring === linked.length }} def="If no pixel on a client’s ad account fired in the last 2 days, website leads and page views stop being counted. Old pixels that are no longer used are listed below but don't count against this." />
+        <Kpi label="Website leads tracked" value={num(all.siteLeads)} sub={`last ${days} days, ${pct(all.siteLeads / all.leads)} of leads`} />
+        <Kpi label="Landing page views" value={num(all.lpv)} sub={`${pct(all.siteConv, 1)} become a website lead`} />
+        <Kpi
+          label="Booked or sold events"
+          value={num(deep.reduce((a, x) => a + x.count, 0))}
+          sub={`sent to Meta, last ${days} days`}
+          target={{ text: deep.length ? 'Deep events flowing' : 'None sent yet', met: deep.length > 0 }}
+          def="Schedule, Purchase, SubmitApplication, Contact or CompleteRegistration events received through the pixel or Conversions API. Without them Meta optimises for form fills, not jobs."
+        />
       </Grid>
 
-      <Card title="Event ladder" hint="Each funnel step maps to a standard Meta event, ordered by value">
-        <Table head={[{ label: 'Funnel step' }, { label: 'Meta event' }, { label: 'Happened', right: true }, { label: 'Sent to Meta', right: true }, { label: 'Filter', right: true }, { label: 'EMQ', right: true }]} minWidth={680}>
-          {ladder.map((e) => (
-            <tr key={e.event} className="hover:bg-sunken/50">
-              <Td className="font-medium">{e.step}</Td>
-              <Td><code className="rounded-md bg-sunken px-1.5 py-0.5 text-xs text-ink">{e.event}</code>{e.value && <span className="ml-2 text-xs text-muted">+ value</span>}</Td>
-              <Td right>{num(e.occurred)}</Td>
-              <Td right className="font-medium">{num(e.fired)}</Td>
-              <Td right>{e.fired < e.occurred ? <Badge tone="brand">Qualifier only</Badge> : <span className="text-xs text-muted">All</span>}</Td>
-              <Td right>{e.emq.toFixed(1)}</Td>
+      <Card title="Click-to-lead path by client" hint={`Last ${days} days`}>
+        <Table minWidth={860} head={[
+          { label: 'Client' }, { label: 'Impressions', right: true }, { label: 'Link clicks', right: true }, { label: 'Page views', right: true },
+          { label: 'Form leads', right: true }, { label: 'Website leads', right: true }, { label: 'Other pixel events' },
+        ]}>
+          {rows.map(({ e, m, ev }) => (
+            <tr key={e.id} className="hover:bg-sunken/50">
+              <Td className="font-medium">{e.name}</Td>
+              <Td right>{num(m.impressions)}</Td>
+              <Td right>{num(m.linkClicks)}</Td>
+              <Td right>{num(m.lpv)}</Td>
+              <Td right>{num(m.formLeads)}</Td>
+              <Td right>{num(m.siteLeads)}</Td>
+              <Td className="text-xs text-ink2">{ev.filter((x) => x.event !== 'lead').map((x) => `${x.event.replace(/_/g, ' ')} ${num(x.count)}`).join(' · ') || <span className="text-muted">none</span>}</Td>
             </tr>
           ))}
         </Table>
       </Card>
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
-        <Card title="The qualifying trick" className="xl:col-span-2">
-          <div className="flex items-center gap-4">
-            <div>
-              <div className="text-3xl font-semibold tracking-tight">{num(schedule.occurred)}</div>
-              <div className="text-xs text-muted">estimates booked</div>
-            </div>
-            <ArrowRight className="text-muted" size={18} />
-            <div>
-              <div className="text-3xl font-semibold tracking-tight text-brand">{num(schedule.fired)}</div>
-              <div className="text-xs text-muted">Schedule events fired</div>
-            </div>
-          </div>
-          <p className="mt-4 text-[13px] leading-relaxed text-ink2">
-            Everyone can book, but Meta only hears about in-area homeowners with the right number of openings. The algorithm then hunts for those people instead of whoever fills a form fastest.
-          </p>
-        </Card>
-
-        <Card title="Recent sends" hint="events_out audit log" className="xl:col-span-3">
+      <Card title="Pixels" hint="Last time each pixel sent an event to Meta">
+        {pixels.length ? (
           <ul className="-mx-5 -mb-5 divide-y divide-line">
-            {log.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 px-5 py-2.5">
-                {e.status === 'Accepted'
-                  ? <CheckCircle2 size={16} className="shrink-0 text-good" aria-label="Accepted" />
-                  : <XCircle size={16} className="shrink-0 text-bad" aria-label="Rejected" />}
-                <code className="w-[130px] shrink-0 text-xs text-ink">{e.event}</code>
+            {pixels.map(({ e, p, f }) => (
+              <li key={e.id + p.id} className="flex items-center gap-3 px-5 py-2.5">
+                <f.icon size={16} className={`shrink-0 ${f.tone === 'good' ? 'text-good' : f.tone === 'warn' ? 'text-warn' : 'text-muted'}`} aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] text-ink">{e.client.name}</div>
-                  <div className={`truncate text-xs ${e.status === 'Accepted' ? 'text-muted' : 'text-bad'}`}>{e.detail}</div>
+                  <div className="truncate text-[13px] font-medium text-ink">{p.name}</div>
+                  <div className="truncate text-xs text-muted">{e.name}</div>
                 </div>
-                <span className="shrink-0 text-xs text-muted tnum">{ago(e.minutesAgo)}</span>
+                <span className="shrink-0 text-xs text-muted tnum">{p.lastFired ? new Date(p.lastFired).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'}</span>
+                <Badge tone={f.tone}>{f.label}</Badge>
               </li>
             ))}
           </ul>
-        </Card>
-      </div>
+        ) : <p className="py-4 text-center text-sm text-muted">No pixels on these ad accounts, or the sync hasn't loaded them yet.</p>}
+      </Card>
+
+      <Awaiting title="Next: send booked and sold jobs back to Meta" note="This needs GoHighLevel connected first, then a Conversions API dataset per client." items={[
+        'Schedule event when an estimate is booked, for qualified leads only',
+        'Purchase event with the job value when a deal is won',
+        'Event match quality per client',
+        'Campaign and ad id coverage on GoHighLevel contacts',
+      ]} />
     </Page>
   );
 }

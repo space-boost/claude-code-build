@@ -67,6 +67,9 @@ function slim(row) {
     clicks: Number(row.clicks ?? 0),
     linkClicks: Number(row.inline_link_clicks ?? 0),
     leads: act['lead'] ?? act['onsite_conversion.lead_grouped'] ?? act['offsite_conversion.fb_pixel_lead'] ?? 0,
+    formLeads: act['onsite_conversion.lead_grouped'] ?? 0, // Meta instant forms
+    siteLeads: act['offsite_conversion.fb_pixel_lead'] ?? 0, // website Lead events from the pixel
+    lpv: act['landing_page_view'] ?? 0,
     views3s: act['video_view'] ?? 0,
     thruplays: first(row.video_thruplay_watched_actions),
     p75: first(row.video_p75_watched_actions),
@@ -154,11 +157,34 @@ async function syncAccount(accountId) {
     };
   }
 
+  // Every action type Meta reports, for the attribution funnel and event audit.
+  const actionTotals = async (preset) => {
+    const row = (await get(`${accountId}/insights`, { fields: 'actions', date_preset: preset })).data?.[0];
+    return Object.fromEntries((row?.actions ?? []).map((a) => [a.action_type, Number(a.value)]));
+  };
+  const actions = { last_30d: await actionTotals('last_30d'), last_90d: await actionTotals('last_90d') };
+
+  // Leads by day and hour (account time zone), for setter staffing.
+  const HOUR_KEY = 'hourly_stats_aggregated_by_advertiser_time_zone';
+  const hourly = (await all(`${accountId}/insights`, {
+    fields: 'spend,inline_link_clicks,actions', breakdowns: HOUR_KEY, time_increment: 1,
+    time_range: JSON.stringify({ since: daysAgo(90), until: today }),
+  })).map((r) => {
+    const s = slim(r);
+    return { date: r.date_start, hour: Number(String(r[HOUR_KEY]).slice(0, 2)), leads: s.leads, linkClicks: s.linkClicks, spend: s.spend };
+  }).filter((r) => r.leads || r.linkClicks || r.spend);
+
+  let pixels = [];
+  try {
+    pixels = (await all(`${accountId}/adspixels`, { fields: 'name,last_fired_time,is_unavailable' }))
+      .map((p) => ({ id: p.id, name: p.name, lastFired: p.last_fired_time ?? null, unavailable: !!p.is_unavailable }));
+  } catch (e) { console.warn(`  pixels: ${e.message}`); }
+
   return {
     id: accountId, name: account.name, status: account.account_status, currency: account.currency,
     timezone: account.timezone_name, lifetimeSpend: Number(account.amount_spent ?? 0) / 100,
     createdTime: account.created_time,
-    daily, adDaily, campaigns, adsets, ads, breakdowns,
+    daily, adDaily, campaigns, adsets, ads, breakdowns, actions, hourly, pixels,
   };
 }
 
@@ -192,8 +218,16 @@ for (const entity of [...roster.clients, roster.agency]) {
   }
 }
 
+// Every ad account the token can see, with last-30-day spend, so accounts that
+// spend without being on the roster don't go unnoticed.
+let directory = [];
+try {
+  directory = (await all('me/adaccounts', { fields: 'name,account_id,currency,account_status,insights.date_preset(last_30d){spend}' }, 100))
+    .map((a) => ({ id: `act_${a.account_id}`, name: a.name.trim(), currency: a.currency, status: a.account_status, spend30: Number(a.insights?.data?.[0]?.spend ?? 0) }));
+} catch (e) { console.warn(`directory: ${e.message}`); }
+
 writeFileSync(
   join(ROOT, 'src', 'data', 'meta-snapshot.json'),
-  JSON.stringify({ syncedAt: new Date().toISOString(), roster, accounts, errors }),
+  JSON.stringify({ syncedAt: new Date().toISOString(), roster, accounts, directory, errors }),
 );
 console.log('Wrote src/data/meta-snapshot.json');

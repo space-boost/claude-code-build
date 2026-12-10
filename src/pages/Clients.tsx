@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useFilters } from '../lib/filters';
-import { CLIENTS, health, lastSpendDate, series, totals, windowFor } from '../data/live';
+import { CLIENTS, UNROSTERED_SPENDERS, health, lastSpendDate, series, totals, windowFor } from '../data/live';
 import { Badge, Card, Grid, Kpi, Page, Table, Td } from '../components/ui';
 import { Spark } from '../components/charts';
 import { money, num, pct } from '../lib/format';
@@ -42,6 +42,20 @@ export default function Clients() {
           ))}
         </Table>
       </Card>
+
+      {UNROSTERED_SPENDERS.length > 0 && (
+        <Card title="Spending, but not on the client list" hint="Ad accounts Space Boost can see that spent in the last 30 days">
+          <Table minWidth={520} head={[{ label: 'Ad account' }, { label: 'Spend, last 30 days', right: true }, { label: 'What to do' }]}>
+            {UNROSTERED_SPENDERS.map((d) => (
+              <tr key={d.id} className="hover:bg-sunken/50">
+                <Td><div className="font-medium">{d.name}</div><code className="text-xs text-muted">{d.id}</code></Td>
+                <Td right className="font-medium">{money(d.spend30, d.currency)}</Td>
+                <Td className="text-ink2">Add to the roster if they're a client; otherwise pause the ads.</Td>
+              </tr>
+            ))}
+          </Table>
+        </Card>
+      )}
     </Page>
   );
 }

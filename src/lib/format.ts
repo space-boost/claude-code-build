@@ -1,4 +1,4 @@
-import type { Currency } from '../data/mock';
+import type { Currency } from '../data/live';
 
 const sym = (c: Currency) => (c === 'USD' ? 'US$' : 'CA$');
 

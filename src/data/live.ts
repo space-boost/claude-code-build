@@ -18,6 +18,12 @@ export interface MetaCounts {
   views3s: number;
   thruplays: number;
   p75: number;
+  /** Instant-form leads */
+  formLeads: number;
+  /** Website Lead events from the pixel */
+  siteLeads: number;
+  /** Landing page views */
+  lpv: number;
 }
 interface DayRow extends MetaCounts { date: string }
 interface AdDayRow extends DayRow { adId: string }
@@ -29,13 +35,18 @@ interface MetaAccount {
   id: string; name: string; status: number; currency: Currency; timezone: string; lifetimeSpend: number; createdTime: string;
   daily: DayRow[]; adDaily: AdDayRow[]; campaigns: MetaCampaign[]; adsets: MetaAdSet[]; ads: MetaAd[];
   breakdowns: Record<'last_30d' | 'last_90d', { placement: Breakdown; ageGender: Breakdown; region: Breakdown }>;
+  actions?: Record<'last_30d' | 'last_90d', Record<string, number>>;
+  hourly?: { date: string; hour: number; leads: number; linkClicks: number; spend: number }[];
+  pixels?: { id: string; name: string; lastFired: string | null; unavailable: boolean }[];
 }
+export interface DirectoryAccount { id: string; name: string; currency: Currency; status: number; spend30: number }
 interface RosterEntry { id: string; name: string; metaAccountId: string | null; metaAccountLabel?: string; ghlLocationId: string | null; status: string }
 
 interface Snapshot {
   syncedAt: string;
   roster: { clients: RosterEntry[]; agency: RosterEntry };
   accounts: Record<string, MetaAccount>;
+  directory?: DirectoryAccount[];
   errors: Record<string, string>;
 }
 const roster = (rosterFile['../../scripts/clients.json'] ?? rosterFile['../../scripts/clients.example.json']) as Snapshot['roster'];
@@ -94,7 +105,7 @@ export const windowFor = (days: number, offset = 0): Window => ({
 const inWindow = (date: string, w: Window) => date >= w.from && date <= w.to;
 
 // ── metrics ──────────────────────────────────────────────────────────────────
-const ZERO: MetaCounts = { spend: 0, impressions: 0, reach: 0, clicks: 0, linkClicks: 0, leads: 0, views3s: 0, thruplays: 0, p75: 0 };
+const ZERO: MetaCounts = { spend: 0, impressions: 0, reach: 0, clicks: 0, linkClicks: 0, leads: 0, views3s: 0, thruplays: 0, p75: 0, formLeads: 0, siteLeads: 0, lpv: 0 };
 const KEYS = Object.keys(ZERO) as (keyof MetaCounts)[];
 
 export function add(rows: MetaCounts[]): MetaCounts {
@@ -112,9 +123,13 @@ export function derive(t: MetaCounts) {
     ctr: div(t.linkClicks, t.impressions),
     cpc: div(t.spend, t.linkClicks),
     cpm: div(t.spend, t.impressions) * 1000,
-    hookRate: div(t.views3s, t.impressions),
+    // No video views means no video ran: show a dash, not 0%.
+    hookRate: t.views3s ? div(t.views3s, t.impressions) : NaN,
     holdRate: div(t.thruplays, t.views3s),
     clickToLead: div(t.leads, t.linkClicks),
+    /** Website leads ÷ landing page views */
+    siteConv: div(t.siteLeads, t.lpv),
+    formShare: div(t.formLeads, t.formLeads + t.siteLeads),
   };
 }
 export type Metrics = ReturnType<typeof derive>;
@@ -281,6 +296,78 @@ export function alerts(es: Entity[], days: number): Alert[] {
   const unlinked = es.filter((e) => e.kind === 'client' && !e.account);
   if (unlinked.length)
     out.push({ level: 'info', title: `${unlinked.length} client${unlinked.length > 1 ? 's' : ''} not syncing`, detail: `${unlinked.map((e) => e.name).join(', ')}. Assign their ad accounts to the Conversions API System User in Business Settings.`, entityId: unlinked.length === 1 ? unlinked[0].id : undefined });
+  if (es.length > 1 && UNROSTERED_SPENDERS.length)
+    out.push({ level: 'info', title: `${UNROSTERED_SPENDERS.length} ad account${UNROSTERED_SPENDERS.length > 1 ? 's' : ''} spending outside the client list`, detail: `${UNROSTERED_SPENDERS.map((d) => `${d.name} (${Math.round(d.spend30).toLocaleString('en-US')} ${d.currency})`).join(', ')} in the last 30 days. Add them as clients or pause them.` });
   const order = { critical: 0, warning: 1, info: 2 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+// ── accounts outside the roster ──────────────────────────────────────────────
+const rostered = new Set([...snap.roster.clients, snap.roster.agency].map((r) => r.metaAccountId).filter(Boolean));
+/** Ad accounts the token can see that aren't on the roster but spent in the last 30 days. */
+export const UNROSTERED_SPENDERS: DirectoryAccount[] = (snap.directory ?? [])
+  .filter((d) => !rostered.has(d.id) && d.spend30 > 0)
+  .sort((a, b) => b.spend30 - a.spend30);
+export const DIRECTORY_SIZE = snap.directory?.length ?? 0;
+
+// ── lead timing ──────────────────────────────────────────────────────────────
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const weekday = (iso: string) => (new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7;
+
+/** Leads by weekday × hour in each account's own time zone, over the window. */
+export function leadTiming(es: Entity[], w: Window) {
+  const grid = WEEKDAYS.map(() => Array.from({ length: 24 }, () => 0));
+  const byHour = Array.from({ length: 24 }, () => 0);
+  let total = 0, afterHours = 0, weekend = 0;
+  for (const e of es) for (const r of e.account?.hourly ?? []) {
+    if (!inWindow(r.date, w) || !r.leads) continue;
+    const d = weekday(r.date);
+    grid[d][r.hour] += r.leads;
+    byHour[r.hour] += r.leads;
+    total += r.leads;
+    if (d >= 5) weekend += r.leads;
+    else if (r.hour < 8 || r.hour >= 18) afterHours += r.leads;
+  }
+  const peakHour = byHour.indexOf(Math.max(...byHour));
+  return { grid, byHour, total, afterHours, weekend, peakHour, hasData: es.some((e) => (e.account?.hourly ?? []).length > 0) };
+}
+
+// ── spend pacing ─────────────────────────────────────────────────────────────
+/** Current daily budget across delivering campaigns (CBO) and ad sets (ABO). */
+export function dailyBudget(e: Entity) {
+  const a = e.account;
+  if (!a) return 0;
+  const live = new Set(['ACTIVE']);
+  let sum = 0;
+  const cbo = new Set<string>();
+  for (const c of a.campaigns) if (live.has(c.status) && c.dailyBudget) { sum += c.dailyBudget; cbo.add(c.id); }
+  for (const s of a.adsets) if (live.has(s.status) && s.dailyBudget && !cbo.has(s.campaignId)) sum += s.dailyBudget;
+  return sum;
+}
+
+export function pacing(e: Entity) {
+  const month = END.slice(0, 7);
+  const first = month + '-01';
+  const daysIn = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+  const elapsed = +END.slice(8, 10);
+  const prevEnd = shift(first, -1);
+  const prevFirst = prevEnd.slice(0, 7) + '-01';
+  const mtd = totals([e], { from: first, to: END });
+  const lastMonth = totals([e], { from: prevFirst, to: prevEnd });
+  const lastMonthSamePoint = totals([e], { from: prevFirst, to: shift(prevFirst, Math.min(elapsed, +prevEnd.slice(8, 10)) - 1) });
+  const budget = dailyBudget(e);
+  const remaining = daysIn - elapsed;
+  return { month, elapsed, daysIn, mtd, lastMonth, lastMonthSamePoint, budget, projected: mtd.spend + budget * remaining };
+}
+
+// ── attribution ──────────────────────────────────────────────────────────────
+/** Pixel and Conversions API events Meta received, from the account's action totals. */
+export function deepEvents(es: Entity[], preset: 'last_30d' | 'last_90d') {
+  const by = new Map<string, number>();
+  for (const e of es) for (const [k, v] of Object.entries(e.account?.actions?.[preset] ?? {})) {
+    if (!k.startsWith('offsite_conversion.fb_pixel_')) continue;
+    const name = k.replace('offsite_conversion.fb_pixel_', '');
+    by.set(name, (by.get(name) ?? 0) + v);
+  }
+  return [...by.entries()].map(([event, count]) => ({ event, count })).sort((a, b) => b.count - a.count);
 }

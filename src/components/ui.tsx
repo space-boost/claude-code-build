@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowDownRight, ArrowUpRight, FlaskConical, Info } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Info, Lock } from 'lucide-react';
 import { cx } from '../lib/format';
 
 export function Page({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
@@ -207,14 +207,17 @@ export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
   );
 }
 
-/** Marks a screen whose numbers are sample data until GoHighLevel is connected. */
-export function SampleBanner({ needs = 'GoHighLevel' }: { needs?: string }) {
+/** What a screen will add once GoHighLevel is connected. Shows no numbers, so nothing is invented. */
+export function Awaiting({ title = 'Unlocks with GoHighLevel', items, note }: { title?: string; items: string[]; note?: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-dashed border-warn/50 bg-warn/5 px-4 py-3 text-[13px]">
-      <FlaskConical size={16} className="mt-0.5 shrink-0 text-warn" />
-      <p className="text-ink2">
-        <span className="font-medium text-ink">Sample data.</span> This screen fills in automatically once {needs} is connected. The client names are real; the numbers are not.
-      </p>
+    <div className="rounded-2xl border border-dashed border-line bg-surface/60 p-4 sm:p-5">
+      <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+        <Lock size={14} className="text-muted" /> {title}
+      </div>
+      <p className="mt-1 text-xs text-muted">{note ?? 'The GoHighLevel token is rejected, so these stay empty rather than showing made-up numbers. Fix it on the Integrations page.'}</p>
+      <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[13px] text-ink2 sm:grid-cols-2">
+        {items.map((i) => <li key={i} className="flex gap-2"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-muted" />{i}</li>)}
+      </ul>
     </div>
   );
 }

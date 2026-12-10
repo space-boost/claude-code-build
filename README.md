@@ -4,10 +4,10 @@ A reporting dashboard for Space Boost's window & door clients, built from the
 "Signal" blueprint. It reads two main sources — **GoHighLevel** (contacts, calls,
 appointments, pipeline) and **Meta Ads** (spend, campaigns, ad sets, ads).
 
-> **Meta data is real** (synced from the Meta Marketing API into
-> `src/data/meta-snapshot.json`). Screens that need GoHighLevel (call center,
-> appointments, lead quality, pipeline, attribution, call AI) still show sample
-> numbers and say so on the page.
+> **Every number is real.** Meta data is synced from the Meta Marketing API into
+> `src/data/meta-snapshot.json`. GoHighLevel isn't connected yet, so the Sales
+> ops screens show what Meta can measure (lead flow, lead sources, spend pacing,
+> pixel health) and list what GoHighLevel will add, without placeholder numbers.
 
 **Client data is never committed** (this repo is public): `scripts/clients.json`,
 `src/data/meta-snapshot.json` and `public/creatives/` are git-ignored. Copy
@@ -33,25 +33,24 @@ Clients and their ad account ids live in `scripts/clients.json`.
 
 ## Screens
 
-| Section | What it answers |
-|---|---|
-| Overview | Spend → leads → booked → showed → won, plus what needs fixing today |
-| Call Center | Speed to lead, dials, contact rate, follow-up leak, decay curve, answer-rate heatmap, setter leaderboard |
-| Appointments | Booking, show, no-show, cancellation, confirmation effect, upcoming estimates |
-| Lead Quality | Unqualified rate, reason codes, duplicates, bad numbers, per-client qualifiers |
-| Pipeline & Revenue | Leakage map, close rate three ways, CAC, ROAS, revenue by client |
-| Campaigns / Ad Sets | Meta structure judged on booked estimates and jobs, not just leads |
-| Ads & Creatives | Hook rate, hold rate, winner board, placement breakdown |
-| Attribution | CAPI event ladder, the qualifier filter, `events_out` audit log |
-| Call AI | Scorecard pillars, objections, pain points, scored calls |
-| Clients | All 19 sub-accounts with health status, and a detail page per client |
-| Integrations | GoHighLevel + Meta connection cards (placeholders) |
+| Section | Live now (Meta) | Adds with GoHighLevel |
+|---|---|---|
+| Overview | Spend, leads, CPL, CTR, CPM, hook rate vs prior period; alerts; client scoreboard | Booked, showed, won |
+| Campaigns / Ad Sets | Status, budget, spend, leads, CPL vs prior, targeting | Cost per booked estimate |
+| Ads & Creatives | Thumbnails, copy, hook and hold rate, winner board, fatigue flags | Jobs per creative |
+| Audience & Placements | Placement, age/gender and region breakdowns | |
+| History & Trends | 13 months by month, client × month CPL grid | |
+| Call Center | Leads to call, weekday × hour arrival heatmap, after-hours share | Speed to lead, contact rate, setter leaderboard |
+| Appointments | Leads feeding each calendar, form vs website | Booked, show and no-show rates |
+| Lead Quality | Lead source mix, click-to-lead, website conversion, zero-lead ad sets | Disqualification reasons |
+| Pipeline & Revenue | Month-to-date spend, pacing and projection | Close rate, revenue, ROAS |
+| Attribution | Click-to-lead path, pixel health, events Meta receives | Schedule / Purchase via CAPI |
+| Call AI | (nothing yet) | Call scores, objections |
+| Clients / Integrations | Health per client, accounts spending outside the roster, connection status | |
 
-Global filters in the top bar: client, currency (CAD/USD — revenue is never
-blended), and date range (7/30/90 days). Light and dark themes.
+Global filters in the top bar: client and date range (7/30/90 days). Light and dark themes.
 
-## Where real data plugs in
+## Where data comes from
 
-- `src/data/mock.ts` — replace with warehouse queries (same shapes as the blueprint's tables).
-- `src/data/selectors.ts` — metric definitions (show rate excludes cancellations,
-  speed to lead is a median, etc.). These stay as they are.
+- `scripts/sync-meta.mjs` pulls everything from Meta (read-only GET calls).
+- `src/data/live.ts` computes every metric from the snapshot. Nothing is estimated.

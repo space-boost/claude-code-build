@@ -1,67 +1,75 @@
-import { Link } from 'react-router-dom';
 import { useFilters } from '../lib/filters';
-import { clientMetrics, metrics, prevMetrics, scopeClients, trend } from '../data/selectors';
-import { BarList, Card, Grid, Kpi, Page, SampleBanner } from '../components/ui';
-import { Funnel, TrendChart } from '../components/charts';
-import { money, num, pct, ratio } from '../lib/format';
+import { pacing } from '../data/live';
+import { Awaiting, Badge, Card, Grid, Kpi, LiveBadge, Page, Table, Td } from '../components/ui';
+import { money, num } from '../lib/format';
+import { NoAccess } from './Overview';
 
-const change = (a: number, b: number) => (b ? a / b - 1 : undefined);
+const monthName = (ym: string) => new Date(ym + '-15T00:00:00Z').toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
 
 export default function Pipeline() {
-  const { scope } = useFilters();
-  const m = metrics(scope);
-  const p = prevMetrics(scope);
-  const cur = scope.currency;
-  const cs = scopeClients(scope);
-  const cycle = cs.reduce((a, c) => a + c.p.salesCycleDays, 0) / Math.max(cs.length, 1);
-  const byClient = cs.map((c) => ({ c, m: clientMetrics(c, scope.days) })).sort((a, b) => b.m.revenue - a.m.revenue);
+  const { entities } = useFilters();
+  const linked = entities.filter((e) => e.account);
+  if (!linked.length) return <Page title="Pipeline & Revenue">{entities[0] && <NoAccess e={entities[0]} />}</Page>;
+
+  const rows = linked.map((e) => ({ e, p: pacing(e) })).sort((a, b) => b.p.mtd.spend - a.p.mtd.spend);
+  const first = rows[0].p;
+  // Only total across clients when they share a currency.
+  const oneCurrency = new Set(linked.map((e) => e.currency)).size === 1;
+  const cur = linked[0].currency;
+  const sum = (f: (p: ReturnType<typeof pacing>) => number) => rows.reduce((a, r) => a + f(r.p), 0);
+  const mtd = sum((p) => p.mtd.spend), same = sum((p) => p.lastMonthSamePoint.spend);
+  const leads = sum((p) => p.mtd.leads);
 
   return (
-    <Page title="Pipeline & Revenue" subtitle={`From lead to signed job. Revenue comes from HighLevel opportunity values, shown in ${cur} only — currencies are never blended.`}>
-      <SampleBanner />
-      <Grid cols={4}>
-        <Kpi label="Revenue (won)" value={money(m.revenue, cur, { compact: true })} delta={change(m.revenue, p.revenue)} />
-        <Kpi label="ROAS" value={ratio(m.roas)} delta={change(m.roas, p.roas)} def="Revenue ÷ ad spend" />
-        <Kpi label="Cost per close (CAC)" value={money(m.cac, cur)} delta={change(m.cac, p.cac)} goodWhen="down" def="Ad spend ÷ jobs won" />
-        <Kpi label="Average job value" value={money(m.aov, cur)} def="Revenue ÷ jobs won" />
-      </Grid>
-
-      <Grid cols={4}>
-        <Kpi label="Close rate · per shown" value={pct(m.closePerShown)} sub="contractor's selling skill" def="Won ÷ showed" />
-        <Kpi label="Close rate · per booked" value={pct(m.closePerBooked)} sub="drives agency cost per close" def="Won ÷ appointments" />
-        <Kpi label="Close rate · per lead" value={pct(m.closePerLead, 1)} sub="the only cross-client comparable" def="Won ÷ leads" />
-        <Kpi label="Sales cycle" value={`${Math.round(cycle)} days`} sub="median, lead → won" />
-      </Grid>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Card title="Pipeline leakage map" hint="Every step, its conversion, and how many people fell out">
-          <Funnel steps={[
-            { label: 'Leads', value: m.leads },
-            { label: 'Contacted', value: m.contacted },
-            { label: 'Qualified', value: m.qualified },
-            { label: 'Booked', value: m.booked },
-            { label: 'Showed', value: m.showed },
-            { label: 'Quoted', value: m.quoted },
-            { label: 'Won', value: m.won },
-          ]} />
-        </Card>
-        <Card title="Jobs won over time" hint={scope.days > 7 ? 'Weekly' : 'Daily'}>
-          <TrendChart data={trend(scope, scope.days > 7)} series={[{ key: 'won', label: 'Jobs won', slot: 1 }]} height={250} />
-        </Card>
-      </div>
-
-      {byClient.length > 1 && (
-        <Card title="Revenue by client" hint={`${cur} accounts, last ${scope.days} days`}>
-          <BarList
-            items={byClient.slice(0, 10).map((x) => ({
-              label: <Link to={`/clients/${x.c.id}`} className="hover:text-brand">{x.c.name}</Link>,
-              value: x.m.revenue,
-              note: `${num(x.m.won)} jobs · ${ratio(x.m.roas)}`,
-            }))}
-            format={(v) => money(v, cur, { compact: true })}
-          />
-        </Card>
+    <Page
+      title="Pipeline & Revenue"
+      subtitle={`Ad spend for ${monthName(first.month)} so far (${first.elapsed} of ${first.daysIn} days) and where it's heading. Revenue, close rate and ROAS need GoHighLevel.`}
+      actions={<LiveBadge text="Spend: live Meta data" />}
+    >
+      {oneCurrency && (
+        <Grid cols={4}>
+          <Kpi label="Spend this month" value={money(mtd, cur)} delta={same ? mtd / same - 1 : undefined} goodWhen="neutral" sub={`vs the same ${first.elapsed} days last month`} />
+          <Kpi label="Projected month end" value={money(sum((p) => p.projected), cur)} sub="spend so far + current daily budgets" def="Month-to-date spend plus today's active daily budgets for each remaining day. Lifetime budgets and spend caps aren't included." />
+          <Kpi label="Leads this month" value={num(leads)} sub={leads ? `${money(mtd / leads, cur, { cents: true })} per lead` : undefined} />
+          <Kpi label="Daily budget now" value={money(sum((p) => p.budget), cur)} sub="active campaigns and ad sets" />
+        </Grid>
       )}
+
+      <Card title="Spend pacing by client" hint={`${monthName(first.month)} to date vs last month`}>
+        <Table minWidth={860} head={[
+          { label: 'Client' }, { label: 'Month to date', right: true }, { label: 'Same point last month', right: true }, { label: 'Last month total', right: true },
+          { label: 'Daily budget', right: true }, { label: 'Projected', right: true }, { label: 'Leads MTD', right: true }, { label: 'CPL MTD', right: true },
+        ]}>
+          {rows.map(({ e, p }) => {
+            const ch = p.lastMonthSamePoint.spend ? p.mtd.spend / p.lastMonthSamePoint.spend - 1 : NaN;
+            return (
+              <tr key={e.id} className="hover:bg-sunken/50">
+                <Td className="font-medium">{e.name}</Td>
+                <Td right className="font-medium">{money(p.mtd.spend, e.currency)}</Td>
+                <Td right>
+                  {money(p.lastMonthSamePoint.spend, e.currency)}
+                  {isFinite(ch) && <span className="ml-2"><Badge tone="neutral">{ch >= 0 ? '+' : ''}{Math.round(ch * 100)}%</Badge></span>}
+                </Td>
+                <Td right>{money(p.lastMonth.spend, e.currency)}</Td>
+                <Td right>{p.budget ? money(p.budget, e.currency) : <span className="text-muted">none active</span>}</Td>
+                <Td right>{money(p.projected, e.currency)}</Td>
+                <Td right>{num(p.mtd.leads)}</Td>
+                <Td right>{isFinite(p.mtd.cpl) ? money(p.mtd.cpl, e.currency, { cents: p.mtd.cpl < 100 }) : '—'}</Td>
+              </tr>
+            );
+          })}
+        </Table>
+        <p className="mt-3 text-xs text-muted">Each client's monthly budget isn't recorded anywhere yet. Add it to the client roster and this table can flag over- and under-spend.</p>
+      </Card>
+
+      <Awaiting items={[
+        'Opportunities by stage: lead, booked, shown, quoted, sold',
+        'Close rate and average job value',
+        'Revenue sold per client, campaign and ad',
+        'ROAS and cost per sold job',
+        'Pipeline value still open',
+        'Days from lead to sale',
+      ]} />
     </Page>
   );
 }

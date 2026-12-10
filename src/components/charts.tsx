@@ -107,8 +107,8 @@ export function Funnel({ steps }: { steps: { label: string; value: number }[] })
 }
 
 /** Weekday × hour heatmap on a single-hue sequential ramp. */
-export function Heatmap({ rows, cols, cell }: {
-  rows: string[]; cols: number[]; cell: (r: number, col: number) => number;
+export function Heatmap({ rows, cols, cell, format = (v: number) => pct(v), unit = 'answered' }: {
+  rows: string[]; cols: number[]; cell: (r: number, col: number) => number; format?: (v: number) => string; unit?: string;
 }) {
   const { c } = useTheme();
   const ramp = c.ramp;
@@ -128,16 +128,16 @@ export function Heatmap({ rows, cols, cell }: {
               {cols.map((h, ci) => {
                 const v = cell(ri, ci);
                 return (
-                  <div key={`${r}-${h}`} title={`${r} ${hour(h)} — ${pct(v)} answered`} className="h-7 rounded-[5px] transition hover:ring-2 hover:ring-ink/30" style={{ background: step(v) }} />
+                  <div key={`${r}-${h}`} title={`${r} ${hour(h)}: ${format(v)} ${unit}`} className="h-7 rounded-[5px] transition hover:ring-2 hover:ring-ink/30" style={{ background: step(v) }} />
                 );
               })}
             </Fragment>
           ))}
         </div>
         <div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-muted">
-          {pct(min)}
+          {format(min)}
           <div className="flex">{ramp.map((x) => <span key={x} className="h-2 w-5 first:rounded-l last:rounded-r" style={{ background: x }} />)}</div>
-          {pct(max)}
+          {format(max)}
         </div>
       </div>
     </div>
