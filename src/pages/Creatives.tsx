@@ -5,6 +5,7 @@ import { useFilters } from '../lib/filters';
 import { add, adRows, derive, windowFor, DATA_THROUGH, type AdRow } from '../data/live';
 import { Badge, Card, Grid, Kpi, LiveBadge, Page, Segmented } from '../components/ui';
 import { money, num, pct } from '../lib/format';
+import { useThumb } from '../lib/thumbs';
 
 type SortKey = 'cpl' | 'leads' | 'spend' | 'hook' | 'ctr';
 
@@ -72,11 +73,12 @@ function AdCard({ r, rank, showClient }: { r: AdRow; rank: number; showClient: b
   const cur = r.entity.currency;
   const video = r.m.views3s > 0 || r.ad.format === 'Video';
   const age = ageDays(r.ad.createdTime);
+  const thumb = useThumb(r.ad.thumb);
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition hover:shadow-pop">
       <div className="relative h-44 bg-sunken">
-        {r.ad.thumb
-          ? <img src={'/' + r.ad.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
+        {thumb
+          ? <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
           : <div className="flex h-full items-center justify-center text-muted">{video ? <Play size={22} /> : <ImageIcon size={22} />}</div>}
         <div className="absolute left-3 top-3 flex gap-1.5">
           {rank < 3 && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-[#0b0b0b]"><Trophy size={11} /> #{rank + 1}</span>}
